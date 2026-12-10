@@ -20,7 +20,7 @@ window.applyCols=function(){var c={bg:'ciel',ink:'marine',btn:'bleu',card:'auto'
  set('--line','color-mix(in srgb,'+ik+' 22%,'+h+')');set('--mute','color-mix(in srgb,'+ik+' 75%,'+h+')');set('--cmute','color-mix(in srgb,'+cik+' 72%,'+card+')');
  set('--hdr','color-mix(in srgb,'+h+' 78%,'+(dark?'#000':'#fff')+')');set('--hdrink',ik);
  set('--glow','radial-gradient(1000px 500px at 50% -250px,color-mix(in srgb,'+h+' 70%,#fff) 0%,transparent 70%)');
- var bb='color-mix(in srgb,'+card+' 82%,'+cik+')';set('--btn',bb);set('--btnink',cik);set('--felt',bb);set('--main',cik);
+ var bb=card;set('--btn',bb);set('--btnink',cik);set('--felt',bb);set('--main',cik);
  set('--btnbg',card);
  set('--pun',cdark?'#ff9a6a':'#b3380a');set('--trap',cdark?'#f2c14e':'#8a5300');
  var m=document.querySelector('meta[name=theme-color]');if(m)m.content=h;return c};
@@ -75,7 +75,7 @@ p{margin:.4em 0 .8em;max-width:68ch}
 .intro li{margin:.3em 0}
 .bar{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
 .btn{border:1px solid color-mix(in srgb,var(--btn) 45%,transparent);background:var(--btnbg);box-shadow:0 2px 0 rgba(0,0,0,.12);border-radius:12px;min-height:44px;padding:0 16px;cursor:pointer;font-weight:600}
-.btn.pri{background:var(--btn);color:var(--btnink);border-color:transparent}
+.btn.pri{background:var(--btn);color:var(--btnink);border:2px solid color-mix(in srgb,var(--cardink) 35%,transparent);font-weight:800}
 .study{display:grid;gap:20px;grid-template-columns:minmax(0,1fr)}
 @media(min-width:860px){.study{grid-template-columns:minmax(0,520px) minmax(0,1fr);align-items:start}.bw{position:sticky;top:76px}}
 .bw{width:100%;max-width:560px;margin:0 auto}.bw .abw{max-width:none}
@@ -237,7 +237,7 @@ function reglages(){
   setHead('Réglages',true);
   const demo='rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
   const cc=applyCols();const sw=(k,t)=>`<h3 style="margin:18px 0 8px;font-size:18px">${t}</h3><div class="pals">${COLS[k].map(x=>`<button class="palb${cc[k]===x[0]?' on':''}" data-ck="${k}" data-cv="${x[0]}"><span style="background:${x[2]||'linear-gradient(135deg,var(--bg) 50%,var(--card) 50%)'}"></span>${esc(x[1])}</button>`).join('')}</div>`;
-  app.innerHTML=`<h2>Couleurs</h2><p class="mute">Choisis séparément le fond, l'écriture et la couleur des boutons (tout ce qui se touche).</p>${sw('bg','Fond')}${sw('card','Cartes et boutons (tout ce qui se touche)')}${sw('ink','Écriture')}<h2 style="margin-top:26px">Jeu de pièces</h2><p class="mute">Touche un jeu pour l'utiliser. Tous sont libres de droits et choisis pour rester bien lisibles.</p><div class="ops" id="ps">${PSETS.map(([k,n,lic])=>`<button class="op2 pset${k===PSET?' on':''}" data-k="${k}" style="text-align:left;cursor:pointer"><div class="prow" data-row="${k}"></div><div><b>${esc(n)}${k===PSET?' ✓':''}</b><span class="mute" style="font-size:13px">${esc(lic)}</span></div></button>`).join('')}</div>`;
+  app.innerHTML=`<h2>Couleurs</h2><p class="mute">Choisis séparément le fond, l'écriture et la couleur des boutons (tout ce qui se touche).</p>${sw('bg','Fond')}${sw('card','Boutons')}${sw('ink','Écriture')}<h2 style="margin-top:26px">Jeu de pièces</h2><p class="mute">Touche un jeu pour l'utiliser. Tous sont libres de droits et choisis pour rester bien lisibles.</p><div class="ops" id="ps">${PSETS.map(([k,n,lic])=>`<button class="op2 pset${k===PSET?' on':''}" data-k="${k}" style="text-align:left;cursor:pointer"><div class="prow" data-row="${k}"></div><div><b>${esc(n)}${k===PSET?' ✓':''}</b><span class="mute" style="font-size:13px">${esc(lic)}</span></div></button>`).join('')}</div>`;
   PSETS.forEach(([k])=>loadSet(k).then(()=>{const el=app.querySelector(`[data-row="${k}"]`);if(el)el.innerHTML=pieceRow(k)}));
   app.querySelectorAll('.palb').forEach(b=>b.onclick=()=>{const c=applyCols();c[b.dataset.ck]=b.dataset.cv;try{localStorage.setItem('cols',JSON.stringify(c))}catch(e){}const y=window.scrollY;reglages();window.scrollTo(0,y)});
   app.querySelectorAll('.pset').forEach(b=>b.onclick=()=>{PSET=b.dataset.k;try{localStorage.setItem('pset',PSET)}catch(e){}loadSet(PSET).then(reglages)});
