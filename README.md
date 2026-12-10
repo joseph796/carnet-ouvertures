@@ -13,4 +13,4 @@ Ta collection et ta progression sont enregistrées sur le téléphone (stockage 
 - Cours : d'après les études Lichess « CRUSH the Sicilian! 2...Nc6 » (https://lichess.org/study/55CPbtmd) et « CRUSH the Sicilian! 2...d6 » (https://lichess.org/study/Vpb6r3Wq) de Bosburp, reformulées en français.
 - Moteur : Stockfish 19 (GPLv3, voir sf/COPYING-stockfish.txt), build WebAssembly du paquet npm `stockfish` (https://github.com/nmrugg/stockfish.js).
 - Règles : chess.js (BSD 2-Clause, voir LICENSE-chess.js.txt).
-- Pièces : Cburnett (Wikimedia Commons, CC BY-SA 3.0), via cm-chessboard.
+- Pièces : Cburnett (Wikimedia Commons, CC BY-SA 3.0), via cm-chessboard. Autres jeux (dossier pieces/) issus du dépôt Lichess (lichess-org/lila, public/piece), chacun sous sa licence : Merida (GPLv2+, A. Hernandez Marroquin), Staunty (CC BY-NC-SA 4.0, sadsnake1), California (CC BY-NC-SA 4.0, Jerry S.), Chessnut (Apache 2.0, Alexis Luengas), Shapes (CC BY-SA 4.0, flugsio), Fantasy et Spatial (MIT, Maurizio Monge), RhosGFX (CC0).

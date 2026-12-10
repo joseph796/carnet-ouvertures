@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#22211e">
+<meta name="theme-color" content="#3a4048">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Ouvertures">
 <link rel="apple-touch-icon" href="icon-180.png">
@@ -19,13 +19,13 @@
    PICTURE: l'échiquier lui-même, en haut, pleine largeur sur téléphone
    COLOUR and TYPE: vert feutre de club, bois de l'échiquier, rouge pour punir, ambre pour les pièges ; Manrope
    LAYOUT: téléphone : titre, échiquier, commandes, note, coups ; large : échiquier à gauche, panneau à droite */
-:root{color-scheme:dark;--bg:#22211e;--ink:#eeebe6;--mute:#a9a49c;--line:#3b3833;--card:#2c2a26;--felt:#4b7a34;--feltink:#fff;--lt:#ebecd0;--dk:#739552;--main:#8cc152;--pun:#ff8a57;--trap:#f2c14e;--hl:rgba(255,255,51,.42)}
+:root{color-scheme:dark;--bg:#3a4048;--ink:#f1f3f5;--mute:#b4bcc5;--line:#535b65;--card:#454c55;--felt:#4b7a34;--feltink:#fff;--lt:#ebecd0;--dk:#739552;--main:#8cc152;--pun:#ff8a57;--trap:#f2c14e;--hl:rgba(255,255,51,.42)}
 :root[data-theme]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
-body{margin:0;background:radial-gradient(1200px 600px at 50% -200px,#33402b 0%,rgba(34,33,30,0) 70%),var(--bg);background-attachment:fixed;min-height:100vh;color:var(--ink);font:16px/1.55 Manrope,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:radial-gradient(1200px 600px at 50% -200px,#4f6a45 0%,rgba(58,64,72,0) 70%),var(--bg);background-attachment:fixed;min-height:100vh;color:var(--ink);font:16px/1.55 Manrope,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
 button{font:inherit;color:inherit}
-header{background:rgba(24,23,21,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);color:var(--feltink);padding:12px max(4vw,14px);display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:5}
+header{background:rgba(44,49,56,.94);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);color:var(--feltink);padding:12px max(4vw,14px);display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:5}
 header h1{font-size:18px;margin:0;font-weight:800;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .back{background:rgba(255,255,255,.14);border:0;border-radius:10px;min-height:40px;min-width:44px;padding:0 12px;cursor:pointer;color:#fff}
 main{max-width:1180px;margin:0 auto;padding:16px max(4vw,14px) 48px}
@@ -47,7 +47,7 @@ p{margin:.4em 0 .8em;max-width:68ch}
 .score{font-size:13px;color:var(--mute);white-space:nowrap}
 .intro li{margin:.3em 0}
 .bar{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
-.btn{border:1px solid var(--line);background:#363430;box-shadow:0 2px 0 rgba(0,0,0,.35);border-radius:12px;min-height:44px;padding:0 16px;cursor:pointer;font-weight:600}
+.btn{border:1px solid var(--line);background:#4d555f;box-shadow:0 2px 0 rgba(0,0,0,.35);border-radius:12px;min-height:44px;padding:0 16px;cursor:pointer;font-weight:600}
 .btn.pri{background:var(--felt);color:#fff;border-color:transparent}
 .study{display:grid;gap:20px;grid-template-columns:minmax(0,1fr)}
 @media(min-width:860px){.study{grid-template-columns:minmax(0,520px) minmax(0,1fr);align-items:start}.bw{position:sticky;top:76px}}
@@ -94,6 +94,11 @@ select.btn{padding:0 10px}
 .tab{padding:10px 14px;border-radius:10px 10px 0 0;text-decoration:none;color:var(--mute);font-weight:700;min-height:44px;display:inline-flex;align-items:center}
 .tab.on{color:var(--ink);background:var(--card);box-shadow:inset 0 -3px 0 var(--felt)}
 .ln .btn{min-height:40px}
+.op2{border:1px solid var(--line);border-radius:16px;background:var(--card);display:grid;grid-template-columns:118px 1fr;gap:14px;padding:12px;align-items:center;box-shadow:0 6px 20px rgba(0,0,0,.18);color:inherit;font:inherit}
+.op2>svg{width:118px;height:118px;display:block;border-radius:8px}.op2 b{display:block;font-size:19px;line-height:1.2;margin:2px 0}
+.op2 .btn{min-height:40px;padding:0 12px;font-size:14px}
+.pset{grid-template-columns:1fr}.pset.on{outline:3px solid var(--main)}.prev{width:100%;max-width:300px;display:block;border-radius:6px}
+h3.sec{font-size:22px;margin-top:28px;border-bottom:1px solid var(--line);padding-bottom:6px}
 .pbar{height:4px;border-radius:2px;background:var(--line);overflow:hidden;margin-bottom:6px}.pbar i{display:block;height:100%;background:var(--main)}
 .cgrid{display:grid;gap:10px;grid-template-columns:minmax(0,1fr);grid-template-areas:"note" "board" "rest"}
 .ctop{grid-area:note}.cbw{grid-area:board}.crest{grid-area:rest}
@@ -129,6 +134,13 @@ let prog={};try{prog=JSON.parse(localStorage.getItem(LS)||'{}')}catch(e){}
 const save=()=>{try{localStorage.setItem(LS,JSON.stringify(prog))}catch(e){}};
 const byId={};D.openings.forEach(o=>o.groups.forEach(g=>g.lines.forEach(l=>{byId[l.id]={o,g,l}})));
 
+const PSETS=[['cburnett','Classique (Cburnett, Lichess)','Colin M.L. Burnett · GPLv2+'],['merida','Merida (tournoi)','A. Hernandez Marroquin · GPLv2+'],['staunty','Staunty (moderne)','sadsnake1 · CC BY-NC-SA 4.0'],['california','California (arrondi)','Jerry S. · CC BY-NC-SA 4.0'],['chessnut','Chessnut (épuré)','Alexis Luengas · Apache 2.0'],['shapes','Formes (minimal)','flugsio · CC BY-SA 4.0'],['fantasy','Fantasy (médiéval)','Maurizio Monge · MIT'],['spatial','Spatial (science-fiction)','Maurizio Monge · MIT'],['rhosgfx','Pixel (rétro)','RhosGFX · CC0']];
+let PSET='cburnett';try{PSET=localStorage.getItem('pset')||'cburnett'}catch(e){}
+const PSD={};
+function loadSet(k){if(k==='cburnett'||PSD[k])return Promise.resolve();return fetch('pieces/'+k+'.json').then(r=>r.json()).then(j=>{PSD[k]=j}).catch(()=>{})}
+function pieceSVG(id,x,y,k){k=k||PSET;const d=PSD[k];if(k==='cburnett'||!d)return `<g transform="translate(${x+2.5},${y+2.5})" pointer-events="none">${PIECES[id]}</g>`;const [vb,keep,body]=d[id];return `<svg x="${x+2.5}" y="${y+2.5}" width="40" height="40" viewBox="${vb}" ${keep} pointer-events="none" overflow="visible">${body}</svg>`}
+function pieceRow(k){if(k!=='cburnett'&&!PSD[k])return '';let s='<svg viewBox="0 0 270 90" class="prev">';['wk','wq','wr','wb','wn','wp','bk','bq','br','bb','bn','bp'].forEach((id,i)=>{const x=(i%6)*45,y=Math.floor(i/6)*45;s+=`<rect x="${x}" y="${y}" width="45" height="45" fill="${(i+Math.floor(i/6))%2?'var(--dk)':'var(--lt)'}"/>`+pieceSVG(id,x,y,k)});return s+'</svg>'}
+if(PSET!=='cburnett')loadSet(PSET).then(()=>{if(typeof route==='function')route()});
 function parse(fen){const rows=fen.split(' ')[0].split('/');const b={};rows.forEach((r,i)=>{let f=0;for(const c of r){if(/\d/.test(c))f+=+c;else{b['abcdefgh'[f]+(8-i)]=c;f++}}});return b}
 function boardSVG(fen,opt={}){
   const b=parse(fen),flip=opt.flip,S=45;let s=`<svg class="board" viewBox="0 0 360 360" role="img" aria-label="Échiquier">`;
@@ -139,7 +151,7 @@ function boardSVG(fen,opt={}){
     if(opt.sel===sq)s+=`<rect x="${x+2}" y="${y+2}" width="${S-4}" height="${S-4}" fill="none" stroke="#1f7a4d" stroke-width="4" pointer-events="none"/>`;
     if(opt.hint===sq)s+=`<circle cx="${x+S/2}" cy="${y+S/2}" r="20" fill="none" stroke="#c2410c" stroke-width="4" pointer-events="none"/>`;
     if(opt.dots&&opt.dots.includes(sq))s+=b[sq]?`<circle cx="${x+S/2}" cy="${y+S/2}" r="20" fill="none" stroke="rgba(20,85,30,.55)" stroke-width="4" pointer-events="none"/>`:`<circle cx="${x+S/2}" cy="${y+S/2}" r="7" fill="rgba(20,85,30,.5)" pointer-events="none"/>`;
-    const p=b[sq];if(p){const id=(p===p.toUpperCase()?'w':'b')+p.toLowerCase();s+=`<g transform="translate(${x+2.5},${y+2.5})" pointer-events="none">${PIECES[id]}</g>`}
+    const p=b[sq];if(p){const id=(p===p.toUpperCase()?'w':'b')+p.toLowerCase();s+=pieceSVG(id,x,y)}
     if(f===0)s+=`<text x="${x+2}" y="${y+11}" font-size="9" font-weight="700" fill="${dark?'var(--lt)':'var(--dk)'}" pointer-events="none">${rank}</text>`;
     if(r===7)s+=`<text x="${x+S-8}" y="${y+S-3}" font-size="9" font-weight="700" fill="${dark?'var(--lt)':'var(--dk)'}" pointer-events="none">${'abcdefgh'[file]}</text>`;
   }
@@ -166,16 +178,29 @@ back.onclick=()=>history.length>1?history.back():(location.hash='');
 
 function home(){
   setHead("Carnet d'ouvertures",false);
-  app.innerHTML=`<h2>Mon répertoire</h2><p class="mute">Choisis une ouverture. Tout est sur un seul échiquier : tu choisis les coups de l'adversaire pour ouvrir une variante, tu ajoutes à ta collection les coups que tu veux retenir, puis tu t'entraînes dessus.</p>
-${CS.map((c,i)=>`<a class="op" href="#cours-${i}" style="text-decoration:none;color:inherit;grid-template-columns:1fr;margin-top:14px;border-color:var(--felt);border-width:2px"><div><b>Cours : ${esc(c.name)}</b><span class="mute">${esc(c.sub)} · un parcours guidé coup par coup (${c.toc.length} parties), avec quiz. D'après l'étude Lichess de Bosburp.</span></div></a>`).join('')}
-  <div class="ops">${D.openings.map(o=>{const n=o.groups.reduce((a,g)=>a+g.lines.length,0);const last=o.groups[0].lines[0];const pl=last.plies[Math.min(5,last.plies.length-1)];
-  return `<button class="op" data-op="${o.id}">${boardSVG(pl.fen,{flip:o.color==='b'})}<div><b>${esc(o.name)}</b><span class="mute">${o.color==='w'?'Avec les Blancs':'Avec les Noirs'} · ${n} lignes</span><br><span class="mute">${esc(o.eco)}</span></div></button>`}).join('')}</div>
-    <div class="bar"><a class="btn pri" href="#analyse" style="display:inline-flex;align-items:center;text-decoration:none">Échiquier libre + analyse Stockfish</a></div>
-  <h3>Comment ça marche</h3>
-  <div class="legend"><span><span class="tag k-main">Principale</span> la ligne à connaître</span><span><span class="tag k-punish">Punir</span> une erreur adverse et comment en profiter</span><span><span class="tag k-trap">Piège à éviter</span> une erreur à ne pas faire soi-même</span></div>
-  <p class="mute">Toutes les évaluations viennent de Stockfish 19 (+ = avantage blanc). Les idées générales viennent des sources citées sur la page de chaque ouverture. Le bouton « Voir sur Lichess » ouvre la position pour consulter l'explorateur et ses statistiques par niveau.</p>
-  <p class="src">Pièces : Cburnett (Wikimedia Commons, CC BY-SA 3.0), via cm-chessboard.</p>`;
-  app.querySelectorAll('.op').forEach(b=>b.onclick=()=>location.hash='ar-'+b.dataset.op);
+  const po=D.openings.find(o=>o.id==='portsmouth'),fo=D.openings.find(o=>o.id==='francaise');
+  const A=(h,t,pri)=>`<a class="btn${pri?' pri':''}" href="#${h}" style="display:inline-flex;align-items:center;text-decoration:none">${t}</a>`;
+  const card=(fen,flip,moves,title,sub,btns)=>`<div class="op2">${boardSVG(fen,{flip})}<div><span class="mute" style="font-size:13px">${moves}</span><b>${title}</b><span class="mute">${sub}</span><div class="bar" style="margin:10px 0 0">${btns}</div></div></div>`;
+  app.innerHTML=`<h2>Mon répertoire</h2><p class="mute">Une ouverture par couleur, avec les positions les plus piégeuses pour l'adversaire.</p>
+  <h3 class="sec">1.e4 <span class="mute">· avec les Blancs</span></h3>
+  <p class="mute" style="margin-top:0">Selon la réponse noire :</p>
+  <div class="ops">
+   ${card('r1bqkbnr/pp1ppppp/2n5/2p5/1P2P3/5N2/P1PP1PPP/RNBQKB1R b KQkq - 0 3',false,'1.e4 c5 2.Cf3 Cc6','Gambit Portsmouth : 3.b4 !','Sicilienne ancienne · '+(CS[0]?CS[0].toc.length+' parties de cours':''),A('cours-0','Cours guidé',true)+A('ar-portsmouth','Ma collection')+A('tr-portsmouth','M\'entraîner'))}
+   ${card('rnbqkbnr/pp2pppp/3p4/2p5/2B1P3/5N2/PPPP1PPP/RNBQK2R b KQkq - 1 3',false,'1.e4 c5 2.Cf3 d6','3.Fc4 !? puis De2','Sicilienne 2...d6 · '+(CS[1]?CS[1].toc.length+' parties de cours':''),A('cours-1','Cours guidé',true))}
+  </div>
+  <h3 class="sec">Contre 1.e4 <span class="mute">· avec les Noirs</span></h3>
+  <div class="ops">
+   ${card('rnbqkbnr/ppp2ppp/4p3/3p4/3PP3/8/PPP2PPP/RNBQKBNR w KQkq - 0 3',true,'1.e4 e6 2.d4 d5','Défense française','Avec les Noirs · '+fo.groups.reduce((a,g)=>a+g.lines.length,0)+' lignes',A('ar-francaise','Ma collection',true)+A('tr-francaise','M\'entraîner'))}
+  </div>
+  <div class="bar" style="margin-top:22px">${A('analyse','Échiquier libre + Stockfish')}${A('reglages','⚙ Réglages')}</div>
+  <p class="src">Évaluations : Stockfish 19 (+ = avantage blanc). Cours d'après les études Lichess de Bosburp. Jeux de pièces : voir Réglages.</p>`;
+}
+function reglages(){
+  setHead('Réglages',true);
+  const demo='rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
+  app.innerHTML=`<h2>Jeu de pièces</h2><p class="mute">Touche un jeu pour l'utiliser. Tous sont libres de droits et choisis pour rester bien lisibles.</p><div class="ops" id="ps">${PSETS.map(([k,n,lic])=>`<button class="op2 pset${k===PSET?' on':''}" data-k="${k}" style="text-align:left;cursor:pointer"><div class="prow" data-row="${k}"></div><div><b>${esc(n)}${k===PSET?' ✓':''}</b><span class="mute" style="font-size:13px">${esc(lic)}</span></div></button>`).join('')}</div>`;
+  PSETS.forEach(([k])=>loadSet(k).then(()=>{const el=app.querySelector(`[data-row="${k}"]`);if(el)el.innerHTML=pieceRow(k)}));
+  app.querySelectorAll('.pset').forEach(b=>b.onclick=()=>{PSET=b.dataset.k;try{localStorage.setItem('pset',PSET)}catch(e){}loadSet(PSET).then(reglages)});
 }
 function opening(id){
   const o=D.openings.find(x=>x.id===id);if(!o)return home();
@@ -612,6 +637,7 @@ function route(){
   else if(h.startsWith('cours-'))cours(+h.slice(6));
   else if(h.startsWith('c-'))coursList(+h.slice(2).split('-')[0]||0);
   else if(h==='analyse')analyse();
+  else if(h==='reglages')reglages();
   else home();
 }
 window.addEventListener('hashchange',route);route();
