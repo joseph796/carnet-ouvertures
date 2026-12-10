@@ -208,8 +208,8 @@ function home(sec){
   const card=(fen,flip,moves,title,sub,btns)=>`<div class="op2">${boardSVG(fen,{flip})}<div><span class="mute" style="font-size:13px">${moves}</span><b>${title}</b><span class="mute">${sub}</span><div class="bar" style="margin:10px 0 0">${btns}</div></div></div>`;
   const SECS={
     'e4-c5':{t:'Défense sicilienne',moves:'1.e4 c5',side:'Avec les Blancs',fen:'rnbqkbnr/pp1ppppp/8/2p5/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2',flip:false,intro:'Après 1.e4 c5 2.Cf3, selon le 2e coup noir :',items:[
-      card('r1bqkbnr/pp1ppppp/2n5/2p5/1P2P3/5N2/P1PP1PPP/RNBQKB1R b KQkq - 0 3',false,'1.e4 c5 2.Cf3 Cc6','Gambit Portsmouth : 3.b4 !','Sicilienne ancienne · '+(CS[0]?CS[0].toc.length+' parties de cours':''),A('cours-0','Cours guidé',true)+A('ar-portsmouth','Ma collection')+A('tr-portsmouth','M\'entraîner')),
-      card('rnbqkbnr/pp2pppp/3p4/2p5/2B1P3/5N2/PPPP1PPP/RNBQK2R b KQkq - 1 3',false,'1.e4 c5 2.Cf3 d6','3.Fc4 !? puis De2','Sicilienne 2...d6 · '+(CS[1]?CS[1].toc.length+' parties de cours':''),A('cours-1','Cours guidé',true))]},
+      card('r1bqkbnr/pp1ppppp/2n5/2p5/1P2P3/5N2/P1PP1PPP/RNBQKB1R b KQkq - 0 3',false,'1.e4 c5 2.Cf3 Cc6','Gambit Portsmouth : 3.b4 !','Sicilienne ancienne · '+(CS[0]?CS[0].toc.length+' parties de cours':''),A('cours-0','Cours guidé',true)+A('train-0','M\'entraîner')),
+      card('rnbqkbnr/pp2pppp/3p4/2p5/2B1P3/5N2/PPPP1PPP/RNBQK2R b KQkq - 1 3',false,'1.e4 c5 2.Cf3 d6','3.Fc4 !? puis De2','Sicilienne 2...d6 · '+(CS[1]?CS[1].toc.length+' parties de cours':''),A('cours-1','Cours guidé',true)+A('train-1','M\'entraîner'))]},
     'n-e4':{t:'Contre 1.e4',side:'Avec les Noirs',fen:'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1',flip:true,intro:'Ma réponse à 1.e4 :',items:[
       card('rnbqkbnr/ppp2ppp/4p3/3p4/3PP3/8/PPP2PPP/RNBQKBNR w KQkq - 0 3',true,'1.e4 e6 2.d4 d5','Défense française','Avec les Noirs · '+fo.groups.reduce((a,g)=>a+g.lines.length,0)+' lignes',A('ar-francaise','Ma collection',true)+A('tr-francaise','M\'entraîner'))]}
   };
@@ -220,6 +220,9 @@ function home(sec){
   app.innerHTML=`<h2>Mon répertoire</h2><p class="mute">Une ouverture par couleur, avec les positions les plus piégeuses pour l'adversaire. Touche une ouverture pour voir ses variantes.</p>
   <h3 class="sec">Avec les Blancs</h3><div class="ops">${secCard('e4')}</div>
   <h3 class="sec">Avec les Noirs</h3><div class="ops">${secCard('n-e4')}</div>
+  <h3 class="sec">Ma collection</h3><p class="mute" style="margin-top:0">Ce que tu as appris dans les cours. Chaque coup lu s'ajoute tout seul.</p>
+  <div class="lines">${CS.map((c,i)=>{const st=courseStats(i),pc=Math.round(100*st.seen/st.tot);return `<a class="ln" href="#cours-${i}" style="text-decoration:none;color:inherit"><span class="tag ${pc>=100?'k-main':'k-trap'}">${pc>=100?'✓ Maîtrisé':pc+' %'}</span><span><b>${esc(c.name)}</b><br><span class="score">${st.seen} coups vus sur ${st.tot}</span><span class="pbar" style="display:block;margin-top:6px"><i style="width:${pc}%"></i></span></span><span aria-hidden="true">›</span></a>`}).join('')}</div>
+  <div class="bar" style="margin-top:14px"><a class="btn pri" href="#train-all" style="display:inline-flex;align-items:center;text-decoration:none;font-size:17px;min-height:52px">🎯 Entraînement général (tous les cours)</a></div>
   <div class="bar" style="margin-top:22px">${A('analyse','Échiquier libre + Stockfish')}${A('reglages','⚙ Réglages')}</div>
   <p class="src">Évaluations : Stockfish 19 (+ = avantage blanc). Cours d'après les études Lichess de Bosburp. Jeux de pièces : voir Réglages.</p>`;
   function secCard(k){const S=SECS[k];return `<a class="op2" href="#${k}" style="text-decoration:none">${boardSVG(S.fen,{flip:S.flip})}<div><span class="mute" style="font-size:13px">${S.moves||S.side}</span><b style="font-size:${S.t.length>8?20:26}px">${S.t}</b><span class="mute">${S.items.length} ${k==='e4'?'réponse noire étudiée':'variante'+(S.items.length>1?'s':'')} · touche pour ouvrir</span></div><span aria-hidden="true" style="position:absolute;right:16px;font-size:26px;color:var(--mute)">›</span></a>`}
@@ -322,6 +325,57 @@ function study(lid,exo){
 
 const CDONE='cours-done-v1';let cdone={};try{cdone=JSON.parse(localStorage.getItem(CDONE)||'{}')}catch(e){}
 const NAGC={'!!':'#1f9e8a','!':'#5c9e31','!?':'#5c9e31','?!':'#e6a700','?':'#e58f2a','??':'#ca3431'};
+function courseTree(si){const C=CS[si];if(C._N)return C;const N={},kids={0:[]};C.tree.forEach(x=>{const o={id:x[0],p:x[1],uci:x[2],san:x[3],fen:x[4],nag:x[5],c:x[6],ar:x[7],ev:x[8],ct:x[9],ci:x[10]};N[o.id]=o;(kids[o.p]=kids[o.p]||[]).push(o.id);kids[o.id]=kids[o.id]||[]});C._N=N;C._K=kids;return C}
+function seenOf(si){const C=CS[si];try{return new Set(JSON.parse(localStorage.getItem('cours-seen-'+C.id)||'[]'))}catch(e){return new Set()}}
+function markSeen(si,ids){const s=seenOf(si);let ch=false;ids.forEach(i=>{if(i&&!s.has(i)){s.add(i);ch=true}});if(ch)try{localStorage.setItem('cours-seen-'+CS[si].id,JSON.stringify([...s]))}catch(e){}}
+function courseStats(si){const C=courseTree(si),s=seenOf(si),tot=C.tree.length;return{seen:[...s].filter(i=>C._N[i]).length,tot}}
+function trainer(list){
+  const all=list==='all',sis=all?CS.map((_,i)=>i):[+list];
+  setHead(all?'Entraînement général':'Entraînement : '+CS[sis[0]].name,true);
+  if(!window.Chess){app.innerHTML='<p>Chargement…</p>';window.addEventListener('chessready',()=>trainer(list),{once:true});return}
+  // arbre combiné des coups vus : clé = suite de coups uci
+  const K={},INFO={};let total=0;
+  sis.forEach(si=>{const C=courseTree(si),s=seenOf(si);
+    s.forEach(id=>{const n=C._N[id];if(!n)return;const path=[];let x=id;while(x){path.unshift(C._N[x].uci);x=C._N[x].p}
+      for(let k=0;k<path.length;k++){const key=path.slice(0,k).join(' '),u=path[k];(K[key]=K[key]||new Set()).add(u);const ik=path.slice(0,k+1).join(' ');if(!INFO[ik]){INFO[ik]={ev:null,c:'',nag:''}}}
+      const ik=path.join(' ');INFO[ik]={ev:n.ev,c:n.c,nag:n.nag,src:CS[si].name};total++})});
+  let path=[],g=new Chess(),sel=null,hint=null,msg='',mcls='',wait=false,errs=0,stats={ok:0,ko:0,lines:0};
+  app.innerHTML=`<div class="cgrid"><div class="ctop"><div class="fb" id="fb" aria-live="polite"></div><div class="note" id="note"></div></div>
+   <div class="bw cbw"><div class="abw"><div class="vbar" aria-hidden="true"><i id="evb"></i></div><div id="bd"></div></div>
+    <div class="evalrow"><span id="evt"></span><span id="st" class="mute"></span></div>
+    <div class="nav" style="grid-template-columns:1fr 1fr 1fr"><button class="btn" id="hn">Indice</button><button class="btn" id="sol">Solution</button><button class="btn pri" id="nl">Nouvelle ligne</button></div></div>
+   <div class="crest"><div class="moves" id="mv"></div><p class="mute">${all?'Toutes les positions vues dans tes cours.':'Les positions déjà vues dans ce cours.'} Tu joues les Blancs, l'adversaire choisit une de ses réponses étudiées au hasard. Plus tu avances dans les cours, plus l'entraînement s'enrichit.</p></div></div>`;
+  const $=x=>document.getElementById(x);
+  const key=()=>path.join(' '),kidsHere=()=>[...(K[key()]||[])],mine=()=>g.turn()==='w';
+  const lab=(i,san)=>{const n=Math.floor(i/2)+1;return i%2===0?`${n}.${fr(san)}`:`${n}...${fr(san)}`};
+  function render(){
+    const h=g.history({verbose:true}),last=h[h.length-1],inf=INFO[key()]||{};
+    let badge=null;if(last&&inf.nag)badge={sq:last.to,sym:inf.nag,col:NAGC[inf.nag]||'#5c9e31'};
+    $('bd').innerHTML=boardSVG(g.fen(),{hl:last?[last.from,last.to]:[],sel,hint,dots:sel?g.moves({square:sel,verbose:true}).map(m=>m.to):null,badge});
+    const e=path.length?inf.ev:START_EV;$('evt').textContent=e===null||e===undefined?'':'Stockfish 19 : '+evTxt(e);$('evb').style.height=evPct(e??0)+'%';
+    $('st').textContent=`${stats.ok} ✓ · ${stats.ko} ✗ · ${stats.lines} ligne${stats.lines>1?'s':''}`;
+    $('mv').innerHTML=h.map((m,i)=>(i%2===0?`<span class="num">${i/2+1}.</span>`:'')+`<span class="${i===h.length-1?'cur':''}" style="cursor:default">${fr(m.san)}</span>`).join('');
+    $('fb').textContent=msg;$('fb').className='fb '+mcls;
+    $('note').innerHTML=!total?`<span class="mv">Rien à réviser pour l'instant</span><p>Lis d'abord un cours : chaque coup que tu y vois s'ajoute automatiquement ici.</p>`:
+      last?`<span class="mv">${lab(h.length-1,last.san)}${inf.nag?' '+inf.nag:''}</span><p>${inf.c?esc(inf.c).replace(/\n\n/g,'</p><p>'):'<span class="mute">Pas de commentaire sur ce coup.</span>'}</p>`:`<span class="mv">À toi de jouer</span><p>Trouve les coups blancs de tes cours. ${total} coups connus au total.</p>`;
+    $('note').scrollTop=0;$('hn').disabled=$('sol').disabled=!(mine()&&kidsHere().length);
+  }
+  function play(u){const m=g.move({from:u.slice(0,2),to:u.slice(2,4),promotion:u[4]||'q'});path.push(m.from+m.to+(m.promotion||''));sel=null;hint=null}
+  function step(){const k=kidsHere();
+    if(!k.length){if(path.length){stats.lines++;msg=errs?`Fin de la ligne, avec ${errs} erreur${errs>1?'s':''}.`:'Fin de la ligne, sans faute !';mcls=errs?'ko':'ok'}render();return}
+    if(!mine()){wait=true;render();setTimeout(()=>{wait=false;play(k[Math.floor(Math.random()*k.length)]);render();step()},650)}else render()}
+  function newLine(){path=[];g=new Chess();errs=0;msg='';mcls='';sel=null;hint=null;render();step()}
+  $('nl').onclick=newLine;
+  $('hn').onclick=()=>{const k=kidsHere();if(mine()&&k.length){hint=k[0].slice(0,2);errs++;stats.ko++;msg='La pièce à jouer est entourée.';mcls='';render()}};
+  $('sol').onclick=()=>{const k=kidsHere();if(mine()&&k.length){errs++;stats.ko++;const san=new Chess(g.fen()).move({from:k[0].slice(0,2),to:k[0].slice(2,4),promotion:k[0][4]||'q'}).san;play(k[0]);msg='Solution : '+fr(san);mcls='ko';step()}};
+  $('bd').addEventListener('click',ev=>{
+    const r=ev.target.closest('[data-sq]');if(!r||wait||!mine())return;const sq=r.dataset.sq,k=kidsHere();if(!k.length)return;
+    if(sel){const mv=g.moves({square:sel,verbose:true}).find(m=>m.to===sq);if(mv){const u=sel+sq+(mv.promotion?'q':'');
+      if(k.includes(u)){stats.ok++;play(u);msg='Bravo, c\'est le coup du cours ✓';mcls='ok';step()}
+      else{errs++;stats.ko++;sel=null;msg=`${fr(mv.san)} n'est pas le coup du cours. Réessaie, ou demande un indice.`;mcls='ko';render();$('bd').firstChild.classList.add('shake')}return}}
+    const p=g.get(sq);sel=p&&p.color==='w'?(sel===sq?null:sq):null;render()});
+  newLine();
+}
 function coursList(si){location.replace('#cours-'+si)}
 function cours(si){
   const C=CS[si];if(!C)return home();
@@ -348,7 +402,7 @@ function cours(si){
   </div><div class="crest"><div id="tocp" hidden></div>
    <label class="mute" style="display:flex;gap:8px;align-items:center;margin-top:8px;min-height:44px"><input type="checkbox" id="qz" style="width:22px;height:22px"> Mode quiz : je trouve moi-même les coups blancs</label>
    <div class="moves" id="mv"></div>
-   <div class="bar"><button class="btn" id="toan">Analyser cette position</button><button class="btn" id="rz">Recommencer le cours</button></div>
+   <div class="bar"><a class="btn pri" href="#train-${si}" style="display:inline-flex;align-items:center;text-decoration:none">M'entraîner sur ce cours</a><button class="btn" id="toan">Analyser cette position</button><button class="btn" id="rz">Recommencer le cours</button></div>
    <p class="src">D'après l'étude Lichess <a href="${C.src}" target="_blank" rel="noopener">« ${esc(C.sname)} »</a> de Bosburp, reformulée en français. Évaluations : Stockfish 19 (+ = avantage blanc). Flèches : celles de l'auteur ; aux embranchements, la ligne suivie est en vert, les lignes déjà vues en gris, les autres en orange.</p>
   </div></div>`;
   const $=x=>document.getElementById(x);
@@ -384,7 +438,8 @@ function cours(si){
     $('bn').disabled=i>=steps.length-1||needPlay();$('bp').disabled=i===0;
     if(toc)renderToc();
   }
-  function go(k){i=Math.max(0,Math.min(steps.length-1,k));sel=null;hint=null;pos.i=i;pos.max=Math.max(pos.max,i);savePos();render()}
+  function go(k){i=Math.max(0,Math.min(steps.length-1,k));sel=null;hint=null;pos.i=i;pos.max=Math.max(pos.max,i);savePos();if(steps[i].t==='m')markSeen(si,[steps[i].n]);render()}
+  markSeen(si,steps.slice(0,pos.max+1).filter(x=>x.t==='m').map(x=>x.n));
   function renderToc(){
     $('tocp').innerHTML=`<h3 style="margin-top:8px">Plan du cours</h3><div class="lines">`+[['Début du cours',0],...tocStep].map(([t,k])=>`<button class="ln" data-k="${k}"><span class="tag ${pos.max>=k&&k>0?'k-main':'k-trap'}">${pos.max>=k&&k>0?'✓ Vu':k===0?'Début':'À voir'}</span><span>${esc(t)}</span><span class="score">${Math.round(100*k/(steps.length-1))} %</span></button>`).join('')+'</div>';
     $('tocp').querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{msg='';go(+b.dataset.k);window.scrollTo({top:0,behavior:'smooth'})});
@@ -667,6 +722,7 @@ function route(){
   else if(h==='cours')coursList(0);
   else if(h.startsWith('cours-'))cours(+h.slice(6));
   else if(h.startsWith('c-'))coursList(+h.slice(2).split('-')[0]||0);
+  else if(h.startsWith('train-'))trainer(h.slice(6));
   else if(h==='analyse')analyse();
   else if(h==='reglages')reglages();
   else if(h==='e4'||h==='n-e4'||h==='e4-c5')home(h);
