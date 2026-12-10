@@ -130,6 +130,7 @@ select.btn{padding:0 10px}
 .op2,.ln,.note,.palb,.pset,.btn:not(.pri),.pv{color:var(--cardink)}.op2 .mute,.ln .mute,.ln .score,.note .mute,.pset .mute{color:var(--cmute)}
 .evalrow a,main>p a,.src a{color:var(--ink)}
 .tag.k-done{background:var(--btn);color:var(--btnink)}.tag.k-todo{background:color-mix(in srgb,var(--btn) 22%,var(--card));color:var(--cardink);border:1px solid color-mix(in srgb,var(--btn) 45%,transparent)}
+#bd{position:relative}.endov{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.38);border-radius:6px;animation:fi .25s}.endbox{background:var(--card);color:var(--cardink);border-radius:16px;padding:18px 22px;display:flex;flex-direction:column;align-items:center;gap:8px;box-shadow:0 10px 30px rgba(0,0,0,.35);text-align:center}@keyframes fi{from{opacity:0}to{opacity:1}}
 h3.sec{font-size:22px;margin-top:28px;border-bottom:1px solid var(--line);padding-bottom:6px}
 .pbar{height:4px;border-radius:2px;background:var(--line);overflow:hidden;margin-bottom:6px}.pbar i{display:block;height:100%;background:var(--main)}
 .cgrid{display:grid;gap:10px;grid-template-columns:minmax(0,1fr);grid-template-areas:"note" "board" "rest"}
@@ -368,13 +369,14 @@ function trainer(list){
       last?`<span class="mv">${lab(h.length-1,last.san)}${inf.nag?' '+inf.nag:''}</span><p>${inf.c?esc(inf.c).replace(/\n\n/g,'</p><p>'):'<span class="mute">Pas de commentaire sur ce coup.</span>'}</p>`:`<span class="mv">À toi de jouer</span><p>Trouve les coups ${side==='w'?'blancs':'noirs'} de tes cours. ${total} coups connus au total.</p>`;
     if(startTxt&&path.length&&!msg)$('fb').textContent=startTxt;
     $('note').scrollTop=0;$('hn').disabled=$('sol').disabled=!(mine()&&kidsHere().length);
+    if(ended){$('bd').insertAdjacentHTML('beforeend',`<div class="endov"><div class="endbox"><div style="font-size:40px;line-height:1">${errs?'👍':'🏆'}</div><b style="font-size:22px">Ligne terminée !</b><span>${errs?errs+' erreur'+(errs>1?'s':'')+' sur cette ligne':'Sans aucune faute'}</span><button class="btn pri" id="cont" style="font-size:18px;min-height:52px;padding:0 22px">Continuer ▶</button></div></div>`);$('cont').onclick=e=>{e.stopPropagation();newLine()}}
   }
   function play(u){const m=g.move({from:u.slice(0,2),to:u.slice(2,4),promotion:u[4]||'q'});path.push(m.from+m.to+(m.promotion||''));sel=null;hint=null}
   function step(){const k=kidsHere();
-    if(!k.length){if(path.length){stats.lines++;msg=errs?`Fin de la ligne, avec ${errs} erreur${errs>1?'s':''}.`:'Fin de la ligne, sans faute !';mcls=errs?'ko':'ok'}render();return}
+    if(!k.length){if(path.length){stats.lines++;ended=true;msg=errs?`Fin de la ligne, avec ${errs} erreur${errs>1?'s':''}.`:'Fin de la ligne, sans faute !';mcls=errs?'ko':'ok'}render();return}
     if(!mine()){wait=true;render();const tok=lineTok;setTimeout(()=>{if(tok!==lineTok)return;wait=false;play(k[Math.floor(Math.random()*k.length)]);render();step()},650)}else render()}
-  let lineTok=0;
-  function newLine(){lineTok++;wait=false;path=[];g=new Chess();errs=0;msg='';mcls='';sel=null;hint=null;startTxt='';
+  let lineTok=0,ended=false;
+  function newLine(){lineTok++;ended=false;wait=false;path=[];g=new Chess();errs=0;msg='';mcls='';sel=null;hint=null;startTxt='';
     side=OPT.side==='x'?(Math.random()<.5?'w':'b'):OPT.side;
     $('vb').className='vbar'+(side==='b'?' fl':'');
     if(OPT.start==='pos'){const want=side==='w'?0:1;const cands=Object.keys(K).filter(k=>{const n=k?k.split(' ').length:0;return n>=6&&n%2===want&&K[k].size});
@@ -388,6 +390,7 @@ function trainer(list){
   $('hn').onclick=()=>{const k=kidsHere();if(mine()&&k.length){hint=k[0].slice(0,2);errs++;stats.ko++;msg='La pièce à jouer est entourée.';mcls='';render()}};
   $('sol').onclick=()=>{const k=kidsHere();if(mine()&&k.length){errs++;stats.ko++;const san=new Chess(g.fen()).move({from:k[0].slice(0,2),to:k[0].slice(2,4),promotion:k[0][4]||'q'}).san;play(k[0]);msg='Solution : '+fr(san);mcls='ko';step()}};
   $('bd').addEventListener('click',ev=>{
+    if(ended){newLine();return}
     const r=ev.target.closest('[data-sq]');if(!r||wait||!mine())return;const sq=r.dataset.sq,k=kidsHere();if(!k.length)return;
     if(sel){const mv=g.moves({square:sel,verbose:true}).find(m=>m.to===sq);if(mv){const u=sel+sq+(mv.promotion?'q':'');
       if(k.includes(u)){stats.ok++;play(u);msg='Bravo, c\'est le coup du cours ✓';mcls='ok';step()}
