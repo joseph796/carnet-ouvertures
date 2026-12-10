@@ -94,6 +94,17 @@ select.btn{padding:0 10px}
 .tab{padding:10px 14px;border-radius:10px 10px 0 0;text-decoration:none;color:var(--mute);font-weight:700;min-height:44px;display:inline-flex;align-items:center}
 .tab.on{color:var(--ink);background:var(--card);box-shadow:inset 0 -3px 0 var(--felt)}
 .ln .btn{min-height:40px}
+.cgrid{display:grid;gap:10px;grid-template-columns:minmax(0,1fr);grid-template-areas:"note" "board" "rest"}
+.ctop{grid-area:note}.cbw{grid-area:board}.crest{grid-area:rest}
+.ctop .fb{margin:0;min-height:0}.ctop .fb:empty{display:none}
+.ctop .note{min-height:0;max-height:26svh;overflow-y:auto;padding:10px 12px;font-size:15px;line-height:1.45}
+.ctop .note p{margin:.2em 0 0}.ctop .note .mv{font-size:16px}
+.ctop .bar{margin:6px 0}
+.cbw .abw{max-width:min(560px,calc(100svh - 26svh - 215px + 30px))}
+.cbw .nav{max-width:min(560px,calc(100svh - 26svh - 215px + 30px));margin-left:auto;margin-right:auto}
+.cbw .evalrow{max-width:min(560px,calc(100svh - 26svh - 215px + 30px));margin:4px auto 0}
+.cbw .nav .btn{min-height:44px}
+@media(min-width:860px){.cgrid{grid-template-columns:minmax(0,520px) minmax(0,1fr);grid-template-areas:"board note" "board rest";align-items:start;gap:6px 20px}.cbw{position:sticky;top:76px}.ctop .note{max-height:none;font-size:16px;padding:14px 16px}.cbw .abw,.cbw .nav,.cbw .evalrow{max-width:560px}}
 </style>
 </head>
 <body>
@@ -275,14 +286,14 @@ function cours(si,k){
   const path=id=>{const a=[];while(id){a.unshift(id);id=N[id].p}return a};
   const mainFrom=id=>{const a=[];let x=id;while(kids[x]&&kids[x].length){x=kids[x][0];a.push(x)}return a};
   const label=id=>{const f=fenOf(N[id].p),fm=+f.split(' ')[5];return f.split(' ')[1]==='w'?`${fm}.${fr(N[id].san)}`:`${fm}...${fr(N[id].san)}`};
-  app.innerHTML=`<div class="study"><div class="bw"><div class="abw"><div class="vbar" aria-hidden="true"><i id="evb"></i></div><div id="bd"></div></div>
+  app.innerHTML=`<div class="cgrid"><div class="ctop"><div class="fb" id="fb" aria-live="polite"></div><div class="note" id="note"></div></div>
+  <div class="bw cbw"><div class="abw"><div class="vbar" aria-hidden="true"><i id="evb"></i></div><div id="bd"></div></div>
    <div class="evalrow"><span id="evt"></span><a id="lich" target="_blank" rel="noopener">Voir sur Lichess</a></div>
    <div class="nav"><button class="btn" id="b0" aria-label="Début">⏮</button><button class="btn" id="bp" aria-label="Coup précédent">◀</button><button class="btn" id="bn" aria-label="Coup suivant">▶</button><button class="btn" id="be" aria-label="Fin de la ligne">⏭</button></div>
-   <label class="mute" style="display:flex;gap:8px;align-items:center;margin-top:12px;min-height:44px"><input type="checkbox" id="qz" style="width:22px;height:22px"> Mode quiz : je trouve moi-même les coups blancs</label>
-  </div><div>
-   <p class="mute" style="margin:0">Chapitre ${k+1} sur ${C.ch.length}</p><h2 style="font-size:26px">${esc(ch.t)}</h2>
-   <div class="fb" id="fb" aria-live="polite"></div>
-   <div class="note" id="note"></div><div id="vars"></div><div class="moves" id="mv"></div>
+  </div><div class="crest"><div id="vars"></div>
+   <label class="mute" style="display:flex;gap:8px;align-items:center;margin-top:8px;min-height:44px"><input type="checkbox" id="qz" style="width:22px;height:22px"> Mode quiz : je trouve moi-même les coups blancs</label>
+   <p class="mute" style="margin:8px 0 0">Chapitre ${k+1} sur ${C.ch.length}</p><h2 style="font-size:24px">${esc(ch.t)}</h2>
+   <div class="moves" id="mv"></div>
    <div class="bar"><a class="btn" href="#cours-${si}" style="display:inline-flex;align-items:center;text-decoration:none">Tous les chapitres</a>${C.ch[k+1]?`<a class="btn pri" href="#c-${si}-${k+1}" style="display:inline-flex;align-items:center;text-decoration:none">Chapitre suivant ›</a>`:''}<button class="btn" id="toan">Analyser cette position</button></div>
    <p class="src">D'après l'étude Lichess <a href="${ch.u}" target="_blank" rel="noopener">« ${esc(C.sname)} »</a> de Bosburp, reformulée en français. Évaluations : Stockfish 19 (+ = avantage blanc). Flèches et cases colorées : celles de l'auteur.</p>
   </div></div>`;
@@ -297,7 +308,7 @@ function cours(si,k){
     let h;
     if(!n)h=`<span class="mv">Position de départ</span><p>${esc(ch.in||'Appuie sur ▶ pour avancer coup par coup.')}</p>`;
     else{const c=classOf(evOf(n.p),n.ev,turn(n.p));h=`<span class="mv">${label(id)}${n.nag?` <span style="color:${NAGC[n.nag]}">${n.nag}</span>`:''}</span> <span class="cls" style="color:${c.col}">${c.sym} ${c.name}</span> <span class="mute">selon Stockfish</span><p>${n.c?esc(n.c):'<span class="mute">Pas de commentaire de l\'auteur sur ce coup.</span>'}</p>`}
-    $('note').innerHTML=h;$('note').className='note'+(n&&/\?/.test(n.nag)?' bad':n&&/!/.test(n.nag)?' good':'');
+    $('note').innerHTML=h;$('note').scrollTop=0;$('note').className='note'+(n&&/\?/.test(n.nag)?' bad':n&&/!/.test(n.nag)?' good':'');
     const ks=kids[id]||[];let v='';
     if(!ks.length){v=`<p class="fb ok">Fin de cette ligne.</p>`;if(!cdone[key(ch.i)]){cdone[key(ch.i)]=1;try{localStorage.setItem(CDONE,JSON.stringify(cdone))}catch(e){}}}
     else if(ks.length>1&&!(quiz&&turn(id)==='w'))v=`<p class="mute" style="margin:10px 0 4px">${turn(id)==='w'?'Plusieurs coups blancs étudiés ici :':'Choisis la réponse noire à étudier :'}</p><div class="bar" style="margin-top:0">${ks.map((x,j)=>`<button class="btn${j===0?' pri':''}" data-v="${x}">${label(x)}${N[x].nag?' '+N[x].nag:''}${j===0?' (principal)':''}</button>`).join('')}</div>`;
