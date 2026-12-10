@@ -345,32 +345,44 @@ function trainer(list){
     s.forEach(id=>{const n=C._N[id];if(!n)return;const path=[];let x=id;while(x){path.unshift(C._N[x].uci);x=C._N[x].p}
       for(let k=0;k<path.length;k++){const key=path.slice(0,k).join(' '),u=path[k];(K[key]=K[key]||new Set()).add(u);const ik=path.slice(0,k+1).join(' ');if(!INFO[ik]){INFO[ik]={ev:null,c:'',nag:''}}}
       const ik=path.join(' ');INFO[ik]={ev:n.ev,c:n.c,nag:n.nag,src:CS[si].name};total++})});
-  let path=[],g=new Chess(),sel=null,hint=null,msg='',mcls='',wait=false,errs=0,stats={ok:0,ko:0,lines:0};
+  let path=[],g=new Chess(),sel=null,hint=null,msg='',mcls='',wait=false,errs=0,stats={ok:0,ko:0,lines:0},side='w',startTxt='';
+  let OPT={side:'w',start:'debut'};try{Object.assign(OPT,JSON.parse(localStorage.getItem('train-opt')||'{}'))}catch(e){}
   app.innerHTML=`<div class="cgrid"><div class="ctop"><div class="fb" id="fb" aria-live="polite"></div><div class="note" id="note"></div></div>
-   <div class="bw cbw"><div class="abw"><div class="vbar" aria-hidden="true"><i id="evb"></i></div><div id="bd"></div></div>
+   <div class="bw cbw"><div class="abw"><div class="vbar" id="vb" aria-hidden="true"><i id="evb"></i></div><div id="bd"></div></div>
     <div class="evalrow"><span id="evt"></span><span id="st" class="mute"></span></div>
     <div class="nav" style="grid-template-columns:1fr 1fr 1fr"><button class="btn" id="hn">Indice</button><button class="btn" id="sol">Solution</button><button class="btn pri" id="nl">Nouvelle ligne</button></div></div>
-   <div class="crest"><div class="moves" id="mv"></div><p class="mute">${all?'Toutes les positions vues dans tes cours.':'Les positions déjà vues dans ce cours.'} Tu joues les Blancs, l'adversaire choisit une de ses réponses étudiées au hasard. Plus tu avances dans les cours, plus l'entraînement s'enrichit.</p></div></div>`;
+   <div class="crest"><div id="opts"></div><div class="moves" id="mv"></div><p class="mute">${all?'Toutes les positions vues dans tes cours.':'Les positions déjà vues dans ce cours.'} L'adversaire choisit au hasard une de ses réponses étudiées. Plus tu avances dans les cours, plus l'entraînement s'enrichit.</p></div></div>`;
   const $=x=>document.getElementById(x);
-  const key=()=>path.join(' '),kidsHere=()=>[...(K[key()]||[])],mine=()=>g.turn()==='w';
+  const key=()=>path.join(' '),kidsHere=()=>[...(K[key()]||[])],mine=()=>g.turn()===side;
   const lab=(i,san)=>{const n=Math.floor(i/2)+1;return i%2===0?`${n}.${fr(san)}`:`${n}...${fr(san)}`};
   function render(){
     const h=g.history({verbose:true}),last=h[h.length-1],inf=INFO[key()]||{};
     let badge=null;if(last&&inf.nag)badge={sq:last.to,sym:inf.nag,col:NAGC[inf.nag]||'#5c9e31'};
-    $('bd').innerHTML=boardSVG(g.fen(),{hl:last?[last.from,last.to]:[],sel,hint,dots:sel?g.moves({square:sel,verbose:true}).map(m=>m.to):null,badge});
+    $('bd').innerHTML=boardSVG(g.fen(),{flip:side==='b',hl:last?[last.from,last.to]:[],sel,hint,dots:sel?g.moves({square:sel,verbose:true}).map(m=>m.to):null,badge});
     const e=path.length?inf.ev:START_EV;$('evt').textContent=e===null||e===undefined?'':'Stockfish 19 : '+evTxt(e);$('evb').style.height=evPct(e??0)+'%';
     $('st').textContent=`${stats.ok} ✓ · ${stats.ko} ✗ · ${stats.lines} ligne${stats.lines>1?'s':''}`;
     $('mv').innerHTML=h.map((m,i)=>(i%2===0?`<span class="num">${i/2+1}.</span>`:'')+`<span class="${i===h.length-1?'cur':''}" style="cursor:default">${fr(m.san)}</span>`).join('');
     $('fb').textContent=msg;$('fb').className='fb '+mcls;
     $('note').innerHTML=!total?`<span class="mv">Rien à réviser pour l'instant</span><p>Lis d'abord un cours : chaque coup que tu y vois s'ajoute automatiquement ici.</p>`:
-      last?`<span class="mv">${lab(h.length-1,last.san)}${inf.nag?' '+inf.nag:''}</span><p>${inf.c?esc(inf.c).replace(/\n\n/g,'</p><p>'):'<span class="mute">Pas de commentaire sur ce coup.</span>'}</p>`:`<span class="mv">À toi de jouer</span><p>Trouve les coups blancs de tes cours. ${total} coups connus au total.</p>`;
+      last?`<span class="mv">${lab(h.length-1,last.san)}${inf.nag?' '+inf.nag:''}</span><p>${inf.c?esc(inf.c).replace(/\n\n/g,'</p><p>'):'<span class="mute">Pas de commentaire sur ce coup.</span>'}</p>`:`<span class="mv">À toi de jouer</span><p>Trouve les coups ${side==='w'?'blancs':'noirs'} de tes cours. ${total} coups connus au total.</p>`;
+    if(startTxt&&path.length&&!msg)$('fb').textContent=startTxt;
     $('note').scrollTop=0;$('hn').disabled=$('sol').disabled=!(mine()&&kidsHere().length);
   }
   function play(u){const m=g.move({from:u.slice(0,2),to:u.slice(2,4),promotion:u[4]||'q'});path.push(m.from+m.to+(m.promotion||''));sel=null;hint=null}
   function step(){const k=kidsHere();
     if(!k.length){if(path.length){stats.lines++;msg=errs?`Fin de la ligne, avec ${errs} erreur${errs>1?'s':''}.`:'Fin de la ligne, sans faute !';mcls=errs?'ko':'ok'}render();return}
-    if(!mine()){wait=true;render();setTimeout(()=>{wait=false;play(k[Math.floor(Math.random()*k.length)]);render();step()},650)}else render()}
-  function newLine(){path=[];g=new Chess();errs=0;msg='';mcls='';sel=null;hint=null;render();step()}
+    if(!mine()){wait=true;render();const tok=lineTok;setTimeout(()=>{if(tok!==lineTok)return;wait=false;play(k[Math.floor(Math.random()*k.length)]);render();step()},650)}else render()}
+  let lineTok=0;
+  function newLine(){lineTok++;wait=false;path=[];g=new Chess();errs=0;msg='';mcls='';sel=null;hint=null;startTxt='';
+    side=OPT.side==='x'?(Math.random()<.5?'w':'b'):OPT.side;
+    $('vb').className='vbar'+(side==='b'?' fl':'');
+    if(OPT.start==='pos'){const want=side==='w'?0:1;const cands=Object.keys(K).filter(k=>{const n=k?k.split(' ').length:0;return n>=6&&n%2===want&&K[k].size});
+      if(cands.length){const k=cands[Math.floor(Math.random()*cands.length)];k.split(' ').forEach(u=>play(u));const h=g.history();startTxt='Départ après '+lab(h.length-1,h[h.length-1])+' : à toi !'}}
+    render();step()}
+  function opts(){const b=(k,v,t)=>`<button class="btn${OPT[k]===v?' pri':''}" data-ok="${k}" data-ov="${v}">${t}</button>`;
+    $('opts').innerHTML=`<div class="bar" style="margin:4px 0"><span class="mute" style="align-self:center;min-width:72px">Je joue</span>${b('side','w','Blancs')}${b('side','b','Noirs')}${b('side','x','Au hasard')}</div><div class="bar" style="margin:4px 0"><span class="mute" style="align-self:center;min-width:72px">Départ</span>${b('start','debut','Début de partie')}${b('start','pos','Position en cours de ligne')}</div>`;
+    $('opts').querySelectorAll('[data-ok]').forEach(x=>x.onclick=()=>{OPT[x.dataset.ok]=x.dataset.ov;try{localStorage.setItem('train-opt',JSON.stringify(OPT))}catch(e){}opts();newLine()})}
+  opts();
   $('nl').onclick=newLine;
   $('hn').onclick=()=>{const k=kidsHere();if(mine()&&k.length){hint=k[0].slice(0,2);errs++;stats.ko++;msg='La pièce à jouer est entourée.';mcls='';render()}};
   $('sol').onclick=()=>{const k=kidsHere();if(mine()&&k.length){errs++;stats.ko++;const san=new Chess(g.fen()).move({from:k[0].slice(0,2),to:k[0].slice(2,4),promotion:k[0][4]||'q'}).san;play(k[0]);msg='Solution : '+fr(san);mcls='ko';step()}};
@@ -379,7 +391,7 @@ function trainer(list){
     if(sel){const mv=g.moves({square:sel,verbose:true}).find(m=>m.to===sq);if(mv){const u=sel+sq+(mv.promotion?'q':'');
       if(k.includes(u)){stats.ok++;play(u);msg='Bravo, c\'est le coup du cours ✓';mcls='ok';step()}
       else{errs++;stats.ko++;sel=null;msg=`${fr(mv.san)} n'est pas le coup du cours. Réessaie, ou demande un indice.`;mcls='ko';render();$('bd').firstChild.classList.add('shake')}return}}
-    const p=g.get(sq);sel=p&&p.color==='w'?(sel===sq?null:sq):null;render()});
+    const p=g.get(sq);sel=p&&p.color===side?(sel===sq?null:sq):null;render()});
   newLine();
 }
 function coursList(si){location.replace('#cours-'+si)}
