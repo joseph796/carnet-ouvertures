@@ -5,27 +5,29 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <script>
 window.COLS={
- bg:[['ciel','Bleu ciel','#bcd6f5'],['lagon','Bleu lagon','#b5e0ea'],['lavande','Lavande','#d9d3f3'],['sauge','Vert sauge','#cfe3cc'],['sable','Sable','#efe2c8'],['peche','Pêche','#f6d8c8'],['nuit','Bleu nuit','#24395e'],['foret','Forêt','#1f3a30'],['prune','Prune','#3d2a4a']],
- ink:[['marine','Bleu marine','#12284a'],['sapin','Vert sapin','#173d2a'],['brun','Brun chocolat','#3b2614'],['bordeaux','Bordeaux','#5b1a2b'],['violet','Violet foncé','#2f1d55'],['creme','Crème','#f6efdf'],['glace','Bleu glacier','#e6f0ff']],
- card:[['auto','Automatique (selon le fond)',''],['blanc','Blanc cassé','#f6f8fb'],['ciel','Bleu très clair','#e3eefc'],['menthe','Menthe','#dff3ea'],['creme','Crème','#fbf3e0'],['rose','Rose pâle','#fbe6ec'],['lilas','Lilas','#ece6fb'],['ardoise','Ardoise','#3b4a63'],['sapin','Vert sapin','#25463a']],
+ bg:[['ciel','Bleu ciel','#8fb8e8'],['lagon','Bleu lagon','#7fc4cf'],['lavande','Lavande','#b3a7e0'],['sauge','Vert sauge','#9fc49a'],['sable','Sable','#d9c193'],['peche','Pêche','#eab091'],['nuit','Bleu nuit','#34507f'],['foret','Forêt','#2f5a47'],['prune','Prune','#5a3f6b']],
+ card:[['auto','Automatique (selon le fond)',''],['blanc','Gris perle','#dfe6f0'],['ciel','Bleu clair','#c9dcf3'],['menthe','Menthe','#c6e6d6'],['creme','Crème','#efe2c4'],['rose','Rose','#f0cfd9'],['lilas','Lilas','#d6ccf0'],['ardoise','Ardoise','#4a5b78'],['sapin','Vert sapin','#355a4a']],
+ ink:[['marine','Bleu marine','#0f2240','#e8f0ff'],['sapin','Vert sapin','#123524','#e3f5ea'],['brun','Brun','#2e1c0e','#f7ead8'],['bordeaux','Bordeaux','#4a1222','#ffe3ea'],['violet','Violet','#25174a','#ece4ff']],
  btn:[['bleu','Bleu roi','#2f6fd0','#fff'],['vert','Vert','#3c8a48','#fff'],['corail','Corail','#e06a4a','#fff'],['violet','Violet','#7454c9','#fff'],['turq','Turquoise','#16929e','#fff'],['moutarde','Moutarde','#e3b23c','#2a1f05'],['rose','Framboise','#c8376e','#fff']]};
 window.applyCols=function(){var c={bg:'ciel',ink:'marine',btn:'bleu',card:'auto'};try{Object.assign(c,JSON.parse(localStorage.getItem('cols')||'{}'))}catch(e){}
  var f=function(k,id){return COLS[k].find(function(x){return x[0]===id})||COLS[k][0]};var bg=f('bg',c.bg),ink=f('ink',c.ink),bt=f('btn',c.btn),cd=f('card',c.card);
- var h=bg[2],r=parseInt(h.substr(1,2),16),g=parseInt(h.substr(3,2),16),b=parseInt(h.substr(5,2),16),dark=(0.299*r+0.587*g+0.114*b)<128;
+ var lum=function(h){return 0.299*parseInt(h.substr(1,2),16)+0.587*parseInt(h.substr(3,2),16)+0.114*parseInt(h.substr(5,2),16)};
+ var h=bg[2],dark=lum(h)<140,ik=dark?ink[3]:ink[2];
+ var card=cd[2]||(dark?'color-mix(in srgb,'+h+' 82%,#fff)':'color-mix(in srgb,'+h+' 55%,#fff)');
+ var cdark=cd[2]?lum(cd[2])<140:dark,cik=cdark?ink[3]:ink[2];
  var R=document.documentElement.style,set=function(k,v){R.setProperty(k,v)};
- set('color-scheme',dark?'dark':'light');set('--bg',h);set('--ink',ink[2]);
- set('--card','color-mix(in srgb,'+h+' '+(dark?'82%':'55%')+','+(dark?'#ffffff':'#ffffff')+')');
- if(cd[2])set('--card',cd[2]);set('--line','color-mix(in srgb,'+ink[2]+' 18%,'+h+')');set('--mute','color-mix(in srgb,'+ink[2]+' 70%,'+h+')');
- set('--hdr','color-mix(in srgb,'+h+' 80%,'+(dark?'#000':'#fff')+')');set('--hdrink',ink[2]);
- set('--glow','radial-gradient(1000px 500px at 50% -250px,color-mix(in srgb,'+h+' 60%,#fff) 0%,transparent 70%)');
- set('--btn',bt[2]);set('--btnink',bt[3]);set('--felt',bt[2]);set('--main',dark?'color-mix(in srgb,'+bt[2]+' 60%,#fff)':'color-mix(in srgb,'+bt[2]+' 85%,#000)');
- set('--btnbg','color-mix(in srgb,'+bt[2]+' 16%,var(--card))');
- set('--pun',dark?'#ff8a57':'#c2410c');set('--trap',dark?'#f2c14e':'#a16207');
+ set('color-scheme',dark?'dark':'light');set('--bg',h);set('--ink',ik);set('--card',card);set('--cardink',cik);
+ set('--line','color-mix(in srgb,'+ik+' 22%,'+h+')');set('--mute','color-mix(in srgb,'+ik+' 75%,'+h+')');set('--cmute','color-mix(in srgb,'+cik+' 72%,'+card+')');
+ set('--hdr','color-mix(in srgb,'+h+' 78%,'+(dark?'#000':'#fff')+')');set('--hdrink',ik);
+ set('--glow','radial-gradient(1000px 500px at 50% -250px,color-mix(in srgb,'+h+' 70%,#fff) 0%,transparent 70%)');
+ set('--btn',bt[2]);set('--btnink',bt[3]);set('--felt',bt[2]);set('--main',cdark?'color-mix(in srgb,'+bt[2]+' 55%,#fff)':'color-mix(in srgb,'+bt[2]+' 80%,#000)');
+ set('--btnbg','color-mix(in srgb,'+bt[2]+' 16%,'+card+')');
+ set('--pun',cdark?'#ff9a6a':'#b3380a');set('--trap',cdark?'#f2c14e':'#8a5300');
  var m=document.querySelector('meta[name=theme-color]');if(m)m.content=h;return c};
 applyCols();
 </script>
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#bcd6f5">
+<meta name="theme-color" content="#8fb8e8">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Ouvertures">
 <link rel="apple-touch-icon" href="icon-180.png">
@@ -124,6 +126,8 @@ select.btn{padding:0 10px}
 .op2 .btn{min-height:40px;padding:0 12px;font-size:14px}
 .pset{grid-template-columns:1fr}.pset.on{outline:3px solid var(--main)}.prev{width:100%;max-width:300px;display:block;border-radius:6px}
 .pals{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}.palb{display:flex;align-items:center;gap:10px;border:1px solid var(--line);background:var(--card);border-radius:12px;min-height:52px;padding:8px 12px;cursor:pointer;font-weight:700;text-align:left}.palb span{width:30px;height:30px;border-radius:50%;border:2px solid rgba(0,0,0,.25);flex:none}.palb.on{outline:3px solid var(--main)}
+.op2,.ln,.note,.palb,.pset,.btn:not(.pri),.pv{color:var(--cardink)}.op2 .mute,.ln .mute,.ln .score,.note .mute,.pset .mute{color:var(--cmute)}
+.evalrow a,main>p a,.src a{color:var(--ink)}
 h3.sec{font-size:22px;margin-top:28px;border-bottom:1px solid var(--line);padding-bottom:6px}
 .pbar{height:4px;border-radius:2px;background:var(--line);overflow:hidden;margin-bottom:6px}.pbar i{display:block;height:100%;background:var(--main)}
 .cgrid{display:grid;gap:10px;grid-template-columns:minmax(0,1fr);grid-template-areas:"note" "board" "rest"}
@@ -226,7 +230,7 @@ function home(sec){
   <div class="bar" style="margin-top:14px"><a class="btn pri" href="#train-all" style="display:inline-flex;align-items:center;text-decoration:none;font-size:17px;min-height:52px">🎯 Entraînement général (tous les cours)</a></div>
   <div class="bar" style="margin-top:22px">${A('analyse','Échiquier libre + Stockfish')}${A('reglages','⚙ Réglages')}</div>
   <p class="src">Évaluations : Stockfish 19 (+ = avantage blanc). Cours d'après les études Lichess de Bosburp. Jeux de pièces : voir Réglages.</p>`;
-  function secCard(k){const S=SECS[k];return `<a class="op2" href="#${k}" style="text-decoration:none">${boardSVG(S.fen,{flip:S.flip})}<div><span class="mute" style="font-size:13px">${S.moves||S.side}</span><b style="font-size:${S.t.length>8?20:26}px">${S.t}</b><span class="mute">${S.items.length} ${k==='e4'?'réponse noire étudiée':'variante'+(S.items.length>1?'s':'')} · touche pour ouvrir</span></div><span aria-hidden="true" style="position:absolute;right:16px;font-size:26px;color:var(--mute)">›</span></a>`}
+  function secCard(k){const S=SECS[k];return `<a class="op2" href="#${k}" style="text-decoration:none">${boardSVG(S.fen,{flip:S.flip})}<div><span class="mute" style="font-size:13px">${S.moves||S.side}</span><b style="font-size:${S.t.length>8?20:26}px">${S.t}</b><span class="mute">${S.items.length} ${k==='e4'?'réponse noire étudiée':'variante'+(S.items.length>1?'s':'')} · touche pour ouvrir</span></div><span aria-hidden="true" style="position:absolute;right:16px;font-size:26px;color:var(--cmute)">›</span></a>`}
 }
 function reglages(){
   setHead('Réglages',true);
