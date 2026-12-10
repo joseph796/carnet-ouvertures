@@ -94,7 +94,7 @@ select.btn{padding:0 10px}
 .tab{padding:10px 14px;border-radius:10px 10px 0 0;text-decoration:none;color:var(--mute);font-weight:700;min-height:44px;display:inline-flex;align-items:center}
 .tab.on{color:var(--ink);background:var(--card);box-shadow:inset 0 -3px 0 var(--felt)}
 .ln .btn{min-height:40px}
-.op2{border:1px solid var(--line);border-radius:16px;background:var(--card);display:grid;grid-template-columns:118px 1fr;gap:14px;padding:12px;align-items:center;box-shadow:0 6px 20px rgba(0,0,0,.18);color:inherit;font:inherit}
+.op2{position:relative;border:1px solid var(--line);border-radius:16px;background:var(--card);display:grid;grid-template-columns:118px 1fr;gap:14px;padding:12px;align-items:center;box-shadow:0 6px 20px rgba(0,0,0,.18);color:inherit;font:inherit}
 .op2>svg{width:118px;height:118px;display:block;border-radius:8px}.op2 b{display:block;font-size:19px;line-height:1.2;margin:2px 0}
 .op2 .btn{min-height:40px;padding:0 12px;font-size:14px}
 .pset{grid-template-columns:1fr}.pset.on{outline:3px solid var(--main)}.prev{width:100%;max-width:300px;display:block;border-radius:6px}
@@ -176,24 +176,26 @@ function stat(id){const p=prog[id];if(!p)return 'Pas encore travaillée';return 
 function setHead(t,showBack){ttl.textContent=t;back.hidden=!showBack}
 back.onclick=()=>history.length>1?history.back():(location.hash='');
 
-function home(){
-  setHead("Carnet d'ouvertures",false);
+function home(sec){
   const po=D.openings.find(o=>o.id==='portsmouth'),fo=D.openings.find(o=>o.id==='francaise');
   const A=(h,t,pri)=>`<a class="btn${pri?' pri':''}" href="#${h}" style="display:inline-flex;align-items:center;text-decoration:none">${t}</a>`;
   const card=(fen,flip,moves,title,sub,btns)=>`<div class="op2">${boardSVG(fen,{flip})}<div><span class="mute" style="font-size:13px">${moves}</span><b>${title}</b><span class="mute">${sub}</span><div class="bar" style="margin:10px 0 0">${btns}</div></div></div>`;
-  app.innerHTML=`<h2>Mon répertoire</h2><p class="mute">Une ouverture par couleur, avec les positions les plus piégeuses pour l'adversaire.</p>
-  <h3 class="sec">1.e4 <span class="mute">· avec les Blancs</span></h3>
-  <p class="mute" style="margin-top:0">Selon la réponse noire :</p>
-  <div class="ops">
-   ${card('r1bqkbnr/pp1ppppp/2n5/2p5/1P2P3/5N2/P1PP1PPP/RNBQKB1R b KQkq - 0 3',false,'1.e4 c5 2.Cf3 Cc6','Gambit Portsmouth : 3.b4 !','Sicilienne ancienne · '+(CS[0]?CS[0].toc.length+' parties de cours':''),A('cours-0','Cours guidé',true)+A('ar-portsmouth','Ma collection')+A('tr-portsmouth','M\'entraîner'))}
-   ${card('rnbqkbnr/pp2pppp/3p4/2p5/2B1P3/5N2/PPPP1PPP/RNBQK2R b KQkq - 1 3',false,'1.e4 c5 2.Cf3 d6','3.Fc4 !? puis De2','Sicilienne 2...d6 · '+(CS[1]?CS[1].toc.length+' parties de cours':''),A('cours-1','Cours guidé',true))}
-  </div>
-  <h3 class="sec">Contre 1.e4 <span class="mute">· avec les Noirs</span></h3>
-  <div class="ops">
-   ${card('rnbqkbnr/ppp2ppp/4p3/3p4/3PP3/8/PPP2PPP/RNBQKBNR w KQkq - 0 3',true,'1.e4 e6 2.d4 d5','Défense française','Avec les Noirs · '+fo.groups.reduce((a,g)=>a+g.lines.length,0)+' lignes',A('ar-francaise','Ma collection',true)+A('tr-francaise','M\'entraîner'))}
-  </div>
+  const SECS={
+    'e4':{t:'1.e4',side:'Avec les Blancs',fen:'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1',flip:false,intro:'Selon la réponse noire :',items:[
+      card('r1bqkbnr/pp1ppppp/2n5/2p5/1P2P3/5N2/P1PP1PPP/RNBQKB1R b KQkq - 0 3',false,'1.e4 c5 2.Cf3 Cc6','Gambit Portsmouth : 3.b4 !','Sicilienne ancienne · '+(CS[0]?CS[0].toc.length+' parties de cours':''),A('cours-0','Cours guidé',true)+A('ar-portsmouth','Ma collection')+A('tr-portsmouth','M\'entraîner')),
+      card('rnbqkbnr/pp2pppp/3p4/2p5/2B1P3/5N2/PPPP1PPP/RNBQK2R b KQkq - 1 3',false,'1.e4 c5 2.Cf3 d6','3.Fc4 !? puis De2','Sicilienne 2...d6 · '+(CS[1]?CS[1].toc.length+' parties de cours':''),A('cours-1','Cours guidé',true))]},
+    'n-e4':{t:'Contre 1.e4',side:'Avec les Noirs',fen:'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1',flip:true,intro:'Ma réponse à 1.e4 :',items:[
+      card('rnbqkbnr/ppp2ppp/4p3/3p4/3PP3/8/PPP2PPP/RNBQKBNR w KQkq - 0 3',true,'1.e4 e6 2.d4 d5','Défense française','Avec les Noirs · '+fo.groups.reduce((a,g)=>a+g.lines.length,0)+' lignes',A('ar-francaise','Ma collection',true)+A('tr-francaise','M\'entraîner'))]}
+  };
+  if(sec&&SECS[sec]){const S=SECS[sec];setHead(S.t+' · '+S.side,true);
+    app.innerHTML=`<p class="mute" style="margin:4px 0 0">${S.side}</p><h2>${S.t}</h2><p class="mute">${S.intro}</p><div class="ops">${S.items.join('')}</div>`;return}
+  setHead("Carnet d'ouvertures",false);
+  app.innerHTML=`<h2>Mon répertoire</h2><p class="mute">Une ouverture par couleur, avec les positions les plus piégeuses pour l'adversaire. Touche une ouverture pour voir ses variantes.</p>
+  <h3 class="sec">Avec les Blancs</h3><div class="ops">${secCard('e4')}</div>
+  <h3 class="sec">Avec les Noirs</h3><div class="ops">${secCard('n-e4')}</div>
   <div class="bar" style="margin-top:22px">${A('analyse','Échiquier libre + Stockfish')}${A('reglages','⚙ Réglages')}</div>
   <p class="src">Évaluations : Stockfish 19 (+ = avantage blanc). Cours d'après les études Lichess de Bosburp. Jeux de pièces : voir Réglages.</p>`;
+  function secCard(k){const S=SECS[k];return `<a class="op2" href="#${k}" style="text-decoration:none">${boardSVG(S.fen,{flip:S.flip})}<div><span class="mute" style="font-size:13px">${S.side}</span><b style="font-size:26px">${S.t}</b><span class="mute">${S.items.length} variante${S.items.length>1?'s':''} · touche pour ouvrir</span></div><span aria-hidden="true" style="position:absolute;right:16px;font-size:26px;color:var(--mute)">›</span></a>`}
 }
 function reglages(){
   setHead('Réglages',true);
@@ -638,6 +640,7 @@ function route(){
   else if(h.startsWith('c-'))coursList(+h.slice(2).split('-')[0]||0);
   else if(h==='analyse')analyse();
   else if(h==='reglages')reglages();
+  else if(h==='e4'||h==='n-e4')home(h);
   else home();
 }
 window.addEventListener('hashchange',route);route();
