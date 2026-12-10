@@ -97,15 +97,15 @@ select.btn{padding:0 10px}
 .pbar{height:4px;border-radius:2px;background:var(--line);overflow:hidden;margin-bottom:6px}.pbar i{display:block;height:100%;background:var(--main)}
 .cgrid{display:grid;gap:10px;grid-template-columns:minmax(0,1fr);grid-template-areas:"note" "board" "rest"}
 .ctop{grid-area:note}.cbw{grid-area:board}.crest{grid-area:rest}
-.ctop .fb{margin:0;min-height:0}.ctop .fb:empty{display:none}
-.ctop .note{min-height:0;max-height:26svh;overflow-y:auto;padding:10px 12px;font-size:15px;line-height:1.45}
+.ctop .fb{margin:0;height:38px;font-size:14px;line-height:1.35;overflow:hidden;display:flex;align-items:center}
+.ctop .note{min-height:0;height:26svh;overflow-y:auto;padding:10px 12px;font-size:15px;line-height:1.45}
 .ctop .note p{margin:.2em 0 0}.ctop .note .mv{font-size:16px}
 .ctop .bar{margin:6px 0}
-.cbw .abw{max-width:min(560px,calc(100svh - 26svh - 215px + 30px))}
-.cbw .nav{max-width:min(560px,calc(100svh - 26svh - 215px + 30px));margin-left:auto;margin-right:auto}
-.cbw .evalrow{max-width:min(560px,calc(100svh - 26svh - 215px + 30px));margin:4px auto 0}
+.cbw .abw{max-width:min(560px,calc(100svh - 26svh - 245px + 30px))}
+.cbw .nav{max-width:min(560px,calc(100svh - 26svh - 245px + 30px));margin-left:auto;margin-right:auto}
+.cbw .evalrow{max-width:min(560px,calc(100svh - 26svh - 245px + 30px));margin:4px auto 0}
 .cbw .nav .btn{min-height:44px}
-@media(min-width:860px){.cgrid{grid-template-columns:minmax(0,520px) minmax(0,1fr);grid-template-areas:"board note" "board rest";align-items:start;gap:6px 20px}.cbw{position:sticky;top:76px}.ctop .note{max-height:none;font-size:16px;padding:14px 16px}.cbw .abw,.cbw .nav,.cbw .evalrow{max-width:560px}}
+@media(min-width:860px){.cgrid{grid-template-columns:minmax(0,520px) minmax(0,1fr);grid-template-areas:"board note" "board rest";align-items:start;gap:6px 20px}.cbw{position:sticky;top:76px}.ctop .note{height:auto;max-height:none;font-size:16px;padding:14px 16px}.ctop .fb{height:auto;min-height:24px}.cbw .abw,.cbw .nav,.cbw .evalrow{max-width:560px}}
 </style>
 </head>
 <body>
@@ -284,10 +284,11 @@ function cours(si){
   const savePos=()=>{try{localStorage.setItem(PK,JSON.stringify(pos))}catch(e){}};
   let i=Math.min(pos.i,steps.length-1),quiz=false,sel=null,hint=null,msg='',mcls='',toc=false;
   const nodeAt=k=>{const s=steps[k];return s.t==='m'||s.t==='f'?s.n:s.t==='z'?(steps[k-1].n||0):0};
-  app.innerHTML=`<div class="cgrid"><div class="ctop"><div class="pbar" aria-hidden="true"><i id="pg"></i></div><div class="fb" id="fb" aria-live="polite"></div><div class="bar" id="hb" hidden><button class="btn" id="hn">Indice</button><button class="btn" id="sol">Solution</button></div><div class="note" id="note"></div></div>
+  app.innerHTML=`<div class="cgrid"><div class="ctop"><div class="pbar" aria-hidden="true"><i id="pg"></i></div><div class="fb" id="fb" aria-live="polite"></div><div class="note" id="note"></div></div>
   <div class="bw cbw"><div class="abw"><div class="vbar" aria-hidden="true"><i id="evb"></i></div><div id="bd"></div></div>
    <div class="evalrow"><span id="evt"></span><a id="lich" target="_blank" rel="noopener">Voir sur Lichess</a></div>
    <div class="nav" style="grid-template-columns:1fr 2fr 1fr"><button class="btn" id="bp" aria-label="Étape précédente">◀</button><button class="btn pri" id="bn" aria-label="Étape suivante">▶</button><button class="btn" id="bt" aria-label="Sommaire" style="font-size:16px">☰ Plan</button></div>
+   <div class="bar" id="hb" hidden style="justify-content:center;margin:8px 0 0"><button class="btn" id="hn">Indice</button><button class="btn" id="sol">Solution</button></div>
   </div><div class="crest"><div id="tocp" hidden></div>
    <label class="mute" style="display:flex;gap:8px;align-items:center;margin-top:8px;min-height:44px"><input type="checkbox" id="qz" style="width:22px;height:22px"> Mode quiz : je trouve moi-même les coups blancs</label>
    <div class="moves" id="mv"></div>
