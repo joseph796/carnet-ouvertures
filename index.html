@@ -349,8 +349,8 @@ function trainer(list){
   if(!window.Chess){app.innerHTML='<p>Chargement…</p>';window.addEventListener('chessready',()=>trainer(list),{once:true});return}
   // arbre combiné des coups vus : clé = suite de coups uci
   const K={},INFO={};let total=0;
-  sis.forEach(si=>{const C=courseTree(si),s=seenOf(si);
-    s.forEach(id=>{const n=C._N[id];if(!n)return;const path=[];let x=id;while(x){path.unshift(C._N[x].uci);x=C._N[x].p}
+  sis.forEach(si=>{const C=courseTree(si),s=seenOf(si),BAD=courseIdx(si).bad;
+    s.forEach(id=>{const n=C._N[id];if(!n||BAD.has(id))return;const path=[];let x=id;while(x){path.unshift(C._N[x].uci);x=C._N[x].p}
       for(let k=0;k<path.length;k++){const key=path.slice(0,k).join(' '),u=path[k];(K[key]=K[key]||new Set()).add(u);const ik=path.slice(0,k+1).join(' ');if(!INFO[ik]){INFO[ik]={ev:null,c:'',nag:''}}}
       const ik=path.join(' ');INFO[ik]={ev:n.ev,c:n.c,nag:n.nag,src:CS[si].name};total++})});
   let path=[],g=new Chess(),sel=null,hint=null,msg='',mcls='',wait=false,errs=0,stats={ok:0,ko:0,lines:0},side='w',startTxt='';
@@ -421,7 +421,8 @@ function courseIdx(si){const C=courseTree(si);if(C._S)return C._S;const N=C._N,k
   const starts=C.toc.map(([t,id])=>[t,id,mstep[id]]).sort((a,b)=>a[2]-b[2]);
   const chaps=starts.map(([t,id,a],c)=>{const b=c+1<starts.length?starts[c+1][2]:steps.length-1;const nodes=new Set();let e=a;for(let k=a;k<b;k++)if(steps[k].t==='m'){nodes.add(steps[k].n);e=k}return{t,id,a,b,e,nodes}});
   const chapOf={};chaps.forEach((ch,c)=>ch.nodes.forEach(n=>chapOf[n]=c));
-  return C._S={steps,mstep,chaps,chapOf}}
+  const BADN=['?','??','?!'],bad=new Set();(function mk(id,b){kids[id].forEach(k=>{const n=N[k],pw=(n.p?N[n.p].fen:START).split(' ')[1]==='w';const bb=b||(pw&&BADN.includes(n.nag));if(bb)bad.add(k);mk(k,bb)})})(0,false);
+  return C._S={steps,mstep,chaps,chapOf,bad}}
 function nodeLabel(N,id){const f=N[id].p?N[N[id].p].fen:START,fm=+f.split(' ')[5];return f.split(' ')[1]==='w'?`${fm}.${fr(N[id].san)}`:`${fm}...${fr(N[id].san)}`}
 const GRADES=['A','B','C','D'];
 function gradeOf(e,n){if(!e)return 'A';const r=e/Math.max(1,n);return r<=.15?'B':r<=.35?'C':'D'}
@@ -441,7 +442,7 @@ function duel(si,c){
   const fenOf=id=>id?N[id].fen:START,turn=id=>fenOf(id).split(' ')[1],path=id=>{const a=[];while(id){a.unshift(id);id=N[id].p}return a};
   const lab=id=>nodeLabel(N,id);
   if(!chapRead(si,c)){app.innerHTML=`<h2>🔒 ${esc(ch.t)}</h2><p>Cet adversaire se débloque quand tu as lu le chapitre jusqu'au bout dans le cours.</p><div class="bar"><a class="btn pri" href="#cours-${si}" style="display:inline-flex;align-items:center;text-decoration:none">Ouvrir le cours</a></div>`;return}
-  const set=ch.nodes,order=[...set].sort((a,b)=>S.mstep[a]-S.mstep[b]);
+  const set=new Set([...ch.nodes].filter(x=>!S.bad.has(x))),order=[...set].sort((a,b)=>S.mstep[a]-S.mstep[b]);
   const leaves=order.filter(x=>!kids[x].some(k=>set.has(k)));
   const lines=leaves.map(l=>{const P=path(l);return{P,s0:P.findIndex(x=>set.has(x))}});
   const W=order.filter(x=>turn(N[x].p)==='w'),NQ=W.length;
@@ -496,7 +497,7 @@ function boss(si){
   const ms=mastery(si);
   if(ms.m<ms.n){app.innerHTML=`<h2>🔒 Le boss du cours</h2><p>Le boss se débloque quand tu as battu <b>tous les adversaires de chapitre avec un A</b> (sans faute). Pour l'instant : <b>${ms.m} / ${ms.n}</b>.</p><div class="lines">${S.chaps.map((ch,c)=>{const gr=bestGet(duelKey(si,c));return gr==='A'?'':`<a class="ln" href="#duel-${si}-${c}" style="text-decoration:none;color:inherit">${gr?gradeTag(gr):'<span class="tag k-todo">'+(chapRead(si,c)?'⚔':'🔒')+'</span>'}<span>${esc(ch.t)}</span><span aria-hidden="true">›</span></a>`}).join('')}</div>`;return}
   const fenOf=id=>id?N[id].fen:START,turn=id=>fenOf(id).split(' ')[1];
-  const P=Object.keys(N).map(Number).filter(id=>N[id].p&&turn(N[id].p)==='w');
+  const P=Object.keys(N).map(Number).filter(id=>N[id].p&&turn(N[id].p)==='w'&&!S.bad.has(id));
   const parents=[...new Set(P.map(id=>N[id].p))].filter(p=>{const f=fenOf(p);return +f.split(' ')[5]>=4});
   const NQ=Math.min(20,parents.length);
   let Q=[],qi=0,errs=0,g,sel=null,answered=false,res=null,shown=null,done=false;
@@ -520,7 +521,7 @@ function boss(si){
       $('again').onclick=e=>{e.stopPropagation();start()}}
   }
   function load(){const p=Q[qi];g=new Chess(fenOf(p));sel=null;answered=false;res=null;shown=null;render()}
-  function answer(u){const p=Q[qi],ks=kids[p].filter(x=>turn(p)==='w'),hit=ks.find(x=>N[x].uci.slice(0,4)===u),id=hit||ks[0];
+  function answer(u){const p=Q[qi],ks=kids[p].filter(x=>!S.bad.has(x)),hit=ks.find(x=>N[x].uci.slice(0,4)===u),id=hit||ks[0];
     answered=true;res=!!hit;if(!hit)errs++;const c2=new Chess(fenOf(p));const m=c2.move({from:N[id].uci.slice(0,2),to:N[id].uci.slice(2,4),promotion:N[id].uci[4]||'q'});shown={fen:c2.fen(),from:m.from,to:m.to,id};render()}
   function start(){Q=[...parents].sort(()=>Math.random()-.5).slice(0,NQ);qi=0;errs=0;done=false;load()}
   $('nx').onclick=()=>{if(!answered||done)return;if(qi<Q.length-1){qi++;load()}else{done=true;bestSet(bossKey(si),gradeOf(errs,Q.length));render()}};
@@ -576,7 +577,7 @@ function cours(si){
   </div></div>`;
   const $=x=>document.getElementById(x);
   const shapesOf=id=>id?N[id].ar.map(a=>[a.slice(0,2),a.slice(2,4),a[4]]):[];
-  const needPlay=()=>{const s=steps[i+1];return quiz&&s&&s.t==='m'&&turn(N[s.n].p)==='w'&&steps[i].t!=='f'};
+  const needPlay=()=>{const s=steps[i+1];return quiz&&s&&s.t==='m'&&turn(N[s.n].p)==='w'&&steps[i].t!=='f'&&!SI.bad.has(s.n)};
   function forkNote(s){
     const ks=kids[s.n],side=turn(s.n)==='w'?'tu as (Blancs)':'Noir a',cur=ks[s.k];
     const li=ks.map((x,j)=>`<li style="${j===s.k?'font-weight:800':j<s.k?'opacity:.55':''}">${label(x)}${N[x].nag?' '+N[x].nag:''}${j===0?' <span class="mute">(principal)</span>':''}${j<s.k?' ✓ vu':j===s.k?' ← maintenant':''}</li>`).join('');
