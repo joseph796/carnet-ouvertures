@@ -206,9 +206,11 @@ function boardSVG(fen,opt={}){
     s+=`<g pointer-events="none"><circle cx="${bx}" cy="${by}" r="10" fill="${opt.badge.col}" stroke="#fff" stroke-width="1.5"/><text x="${bx}" y="${by+4}" text-anchor="middle" font-size="${opt.badge.sym.length>1?9:12}" font-weight="800" fill="#fff">${opt.badge.sym}</text></g>`}
   return s+'</svg>';
 }
-const CLS=[[10,'Meilleur','★','#5c9e31'],[30,'Excellent','!','#5c9e31'],[60,'Bon','✓','#77915f'],[120,'Imprécision','?!','#e6a700'],[300,'Erreur','?','#e58f2a'],[1e9,'Gaffe','??','#ca3431']];
+// seuils en % de chances de gain perdues (méthode Lichess) : une perte d'1,4 pion à +4 n'est pas une erreur
+const CLS=[[1,'Meilleur','★','#5c9e31'],[3,'Excellent','!','#5c9e31'],[10,'Bon','✓','#77915f'],[20,'Imprécision','?!','#e6a700'],[30,'Erreur','?','#e58f2a'],[1e9,'Gaffe','??','#ca3431']];
+const winp=e=>50+50*(2/(1+Math.exp(-0.00368208*Math.max(-3000,Math.min(3000,evNum(e)))))-1);
 const evNum=e=>typeof e==='string'?(e.startsWith('M')?(+e.slice(1)>0?10000:-10000):0):e;
-function classOf(before,after,mover){const loss=(evNum(before)-evNum(after))*(mover==='w'?1:-1);const c=CLS.find(c=>loss<=c[0]);return{loss,name:c[1],sym:c[2],col:c[3]}}
+function classOf(before,after,mover){const loss=(winp(before)-winp(after))*(mover==='w'?1:-1);const c=CLS.find(c=>loss<=c[0]);return{loss,name:c[1],sym:c[2],col:c[3]}}
 function evTxt(e){if(e===null||e===undefined)return '';if(typeof e==='string'){return e.startsWith('M')?'Mat en '+Math.abs(+e.slice(1)):'='}const v=Math.round(e/10)/10;return (v>0?'+':v<0?'−':'')+Math.abs(v).toFixed(1).replace('.',',')}
 function evPct(e){if(typeof e==='string'){const m=+e.slice(1);return m>0?100:0}return Math.max(3,Math.min(97,50+50*(2/(1+Math.exp(-e/250))-1)))}
 function lichessUrl(fen){return 'https://lichess.org/analysis/standard/'+fen.replace(/ /g,'_')}
@@ -663,6 +665,7 @@ function cours(si){
   </div></div>`;
   const $=x=>document.getElementById(x);
   const shapesOf=id=>id?N[id].ar.map(a=>[a.slice(0,2),a.slice(2,4),a[4]]):[];
+  const clsN=n=>{const c=classOf(evOf(n.p),n.ev,turn(n.p));return !n.nag&&turn(n.p)==='w'&&/\?/.test(c.sym)?{loss:c.loss,name:'Coup du cours',sym:'✓',col:'#77915f'}:c};
   const needPlay=()=>{const s=steps[i+1];return quiz&&s&&s.t==='m'&&turn(N[s.n].p)==='w'&&steps[i].t!=='f'&&!SI.bad.has(s.n)};
   function forkNote(s){
     const ks=kids[s.n],side=turn(s.n)==='w'?'tu as (Blancs)':'Noir a',cur=ks[s.k];
@@ -673,7 +676,7 @@ function cours(si){
   function render(){
     const s=steps[i],id=nodeAt(i),n=id?N[id]:null,fork=s.t==='f';
     let badge=null,hl=[];
-    if(n&&!fork){const c=classOf(evOf(n.p),n.ev,turn(n.p));badge={sq:n.uci.slice(2,4),sym:n.nag||c.sym,col:n.nag?NAGC[n.nag]||c.col:c.col};hl=[n.uci.slice(0,2),n.uci.slice(2,4)]}
+    if(n&&!fork){const c=clsN(n);badge={sq:n.uci.slice(2,4),sym:n.nag||c.sym,col:n.nag?NAGC[n.nag]||c.col:c.col};hl=[n.uci.slice(0,2),n.uci.slice(2,4)]}
     else if(n)hl=[n.uci.slice(0,2),n.uci.slice(2,4)];
     let shapes=fork?kids[s.n].map((x,j)=>[N[x].uci.slice(0,2),N[x].uci.slice(2,4),j===s.k?'g':j<s.k?'x':'y']):(needPlay()?[]:shapesOf(id));
     $('bd').innerHTML=boardSVG(fenOf(id),{hl,sel,hint,dots:sel&&window.Chess?new Chess(fenOf(id)).moves({square:sel,verbose:true}).map(m=>m.to):null,badge,shapes});
@@ -683,7 +686,7 @@ function cours(si){
     if(s.t==='s')h=`<span class="mv">${esc(C.name)}</span><p>${esc(C.root.ci)}</p><p class="mute">Le cours est un seul parcours : appuie sur ▶ (ou touche l'échiquier) pour avancer. Aux embranchements, on suit une ligne jusqu'au bout, puis on revient directement voir les autres.</p>`;
     else if(s.t==='z')h=`<span class="mv">Cours terminé ! 🎉</span><p>Tu as vu toutes les lignes. Recommence en mode quiz pour vérifier que tu les connais.</p>`;
     else if(fork)h=forkNote(s);
-    else{const c=classOf(evOf(n.p),n.ev,turn(n.p));
+    else{const c=clsN(n);
       h=(n.ct?`<div style="font-weight:800;color:var(--main);margin-bottom:4px">📖 ${esc(n.ct)}</div>${n.ci?`<p class="mute" style="margin:0 0 6px">${esc(n.ci)}</p>`:''}`:'')+
       `<span class="mv">${label(id)}${n.nag?` <span style="color:${NAGC[n.nag]}">${n.nag}</span>`:''}</span> <span class="cls" style="color:${c.col}">${c.sym} ${c.name}</span><p>${n.c?esc(n.c).replace(/\n\n/g,'</p><p>'):'<span class="mute">Pas de commentaire de l\'auteur sur ce coup.</span>'}</p>`}
     const ce=s.t==='m'?SI.chaps.findIndex(ch=>ch.e===i):-1;
