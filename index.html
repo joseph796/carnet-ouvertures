@@ -220,8 +220,8 @@ function home(sec){
   const card=(fen,flip,moves,title,sub,btns)=>`<div class="op2">${boardSVG(fen,{flip})}<div><span class="mute" style="font-size:13px">${moves}</span><b>${title}</b><span class="mute">${sub}</span><div class="bar" style="margin:10px 0 0">${btns}</div></div></div>`;
   const SECS={
     'e4-c5':{t:'Défense sicilienne',moves:'1.e4 c5',side:'Avec les Blancs',fen:'rnbqkbnr/pp1ppppp/8/2p5/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2',flip:false,intro:'Après 1.e4 c5 2.Cf3, selon le 2e coup noir :',items:[
-      card('r1bqkbnr/pp1ppppp/2n5/2p5/1P2P3/5N2/P1PP1PPP/RNBQKB1R b KQkq - 0 3',false,'1.e4 c5 2.Cf3 Cc6','Gambit Portsmouth : 3.b4 !','Sicilienne ancienne · '+(CS[0]?CS[0].toc.length+' parties de cours':''),A('cours-0','Cours guidé',true)+A('train-0','M\'entraîner')+A('boss-0','👑 Boss')),
-      card('rnbqkbnr/pp2pppp/3p4/2p5/2B1P3/5N2/PPPP1PPP/RNBQK2R b KQkq - 1 3',false,'1.e4 c5 2.Cf3 d6','3.Fc4 !? puis De2','Sicilienne 2...d6 · '+(CS[1]?CS[1].toc.length+' parties de cours':''),A('cours-1','Cours guidé',true)+A('train-1','M\'entraîner')+A('boss-1','👑 Boss'))]},
+      card('r1bqkbnr/pp1ppppp/2n5/2p5/1P2P3/5N2/P1PP1PPP/RNBQKB1R b KQkq - 0 3',false,'1.e4 c5 2.Cf3 Cc6','Gambit Portsmouth : 3.b4 !','Sicilienne ancienne · '+(CS[0]?CS[0].toc.length+' parties de cours':''),A('cours-0','Cours guidé',true)+A('train-0','M\'entraîner')+A('maitrise-0','🏆 À maîtriser')),
+      card('rnbqkbnr/pp2pppp/3p4/2p5/2B1P3/5N2/PPPP1PPP/RNBQK2R b KQkq - 1 3',false,'1.e4 c5 2.Cf3 d6','3.Fc4 !? puis De2','Sicilienne 2...d6 · '+(CS[1]?CS[1].toc.length+' parties de cours':''),A('cours-1','Cours guidé',true)+A('train-1','M\'entraîner')+A('maitrise-1','🏆 À maîtriser'))]},
     'n-e4':{t:'Contre 1.e4',side:'Avec les Noirs',fen:'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1',flip:true,intro:'Ma réponse à 1.e4 :',items:[
       card('rnbqkbnr/ppp2ppp/4p3/3p4/3PP3/8/PPP2PPP/RNBQKBNR w KQkq - 0 3',true,'1.e4 e6 2.d4 d5','Défense française','Avec les Noirs · '+fo.groups.reduce((a,g)=>a+g.lines.length,0)+' lignes',A('ar-francaise','Ma collection',true)+A('tr-francaise','M\'entraîner'))]}
   };
@@ -434,6 +434,19 @@ function duelKey(si,c){return 'duel-'+CS[si].id+'-'+c}
 function bossKey(si){return 'boss-'+CS[si].id}
 function chapRead(si,c){const S=courseIdx(si);let pos={max:0};try{pos=Object.assign(pos,JSON.parse(localStorage.getItem('cours-pos-'+CS[si].id)||'{}'))}catch(e){}return pos.max>=S.chaps[c].e}
 function mastery(si){const S=courseIdx(si);let m=0,mv=0,tot=0;S.chaps.forEach((ch,c)=>{tot+=ch.nodes.size;if(bestGet(duelKey(si,c))==='A'){m++;mv+=ch.nodes.size}});return{m,n:S.chaps.length,mv,tot,boss:bestGet(bossKey(si))}}
+function chapQ(si,c){const C=courseTree(si),S=courseIdx(si),N=C._N;return [...S.chaps[c].nodes].filter(x=>!S.bad.has(x)&&(N[x].p?N[N[x].p].fen:START).split(' ')[1]==='w').length}
+function maitrise(si){const C=courseTree(si),S=courseIdx(si),N=C._N;if(!C)return home();
+  setHead('À maîtriser : '+C.name,true);const ms=mastery(si);
+  let pos={i:0,max:0};try{pos=Object.assign(pos,JSON.parse(localStorage.getItem('cours-pos-'+C.id)||'{}'))}catch(e){}
+  const curC=S.chaps.findIndex(ch=>pos.i>=ch.a&&pos.i<ch.b);
+  app.innerHTML=`<h2>🏆 À maîtriser</h2><p class="mute">Chaque chapitre a son adversaire. Il se débloque quand tu as lu le chapitre, et seul un A (sans faute) le met dans ta collection. Tous en A : le boss se débloque.</p>
+  <p><b>${ms.m} / ${ms.n}</b> chapitres maîtrisés · <b>${ms.mv} / ${ms.tot}</b> coups appris</p>
+  <div class="chlist">${S.chaps.map((ch,c)=>{const rd=chapRead(si,c),gr=bestGet(duelKey(si,c)),q=chapQ(si,c),n=N[ch.id];
+    return `<div class="chn">Chapitre ${c+1}</div><div class="chrow${c===curC?' curc':''}"><button class="ln sm" data-read="${c}"><span class="mini">${boardSVG(n.fen,{hl:[n.uci.slice(0,2),n.uci.slice(2,4)]})}</span><span style="flex:1">${c===curC?'📍 <i class="here">Tu es ici</i> ':''}<b>${esc(ch.t)}</b><br><span class="score">🎯 ${q} coup${q>1?'s':''} à trouver</span></span>${gradeTag(gr)}</button>${rd?`<a class="btn sm" href="#duel-${si}-${c}" style="display:inline-flex;align-items:center;text-decoration:none;font-size:20px" title="Affronter l'adversaire">⚔️</a>`:`<span class="btn sm dis" title="Lis le chapitre pour débloquer son adversaire">🔒</span>`}</div>`}).join('')}</div>
+  <div class="chn">Boss final</div><a class="ln" href="#boss-${si}" style="text-decoration:none;color:inherit"><span class="tag ${ms.boss==='A'?'k-done':'k-todo'}">${ms.m<ms.n?'🔒':'👑'}</span><span><b>Boss du cours</b><br><span class="score">🎯 20 problèmes sur tout le cours, sans faute exigé${ms.boss?' · ta note : '+ms.boss:''}</span></span><span aria-hidden="true">›</span></a>
+  <p class="mute" style="margin-top:14px">Touche un chapitre pour le relire dans le cours.</p>`;
+  app.querySelectorAll('[data-read]').forEach(b=>b.onclick=()=>{const ch=S.chaps[+b.dataset.read];pos.i=ch.a;try{localStorage.setItem('cours-pos-'+C.id,JSON.stringify(pos))}catch(e){}location.hash='cours-'+si});
+}
 function duel(si,c){
   const C=courseTree(si),S=courseIdx(si),ch=S.chaps[c];if(!ch)return home();
   const N=C._N,kids=C._K;
@@ -536,11 +549,11 @@ const TUTO=[
   <div class="tt"><div class="tn">1.e4 <span>ton coup</span></div><div class="tc">↓</div><div class="tn">1...c5 Défense sicilienne <span>sa réponse</span></div><div class="tc">↓ 2.Cf3, puis selon son 2e coup :</div>
   <div class="tr"><div class="tn tk">2...Cc6<br><b>Cours : Gambit Portsmouth 3.b4</b></div><div class="tn tk">2...d6<br><b>Cours : 3.Fc4 puis De2</b></div></div></div>
   <p class="mute">D'autres réponses (2...e6, 1...e5, Caro-Kann…) auront leur propre cours plus tard.</p>`],
- ['🗂 Choisir son cours',`<img class="timg" src="tuto/sic.webp" alt=""><p>Chaque cours a trois boutons : <b>Cours guidé</b> pour apprendre, <b>M'entraîner</b> pour réviser, et <b>👑 Boss</b> pour valider.</p>`],
+ ['🗂 Choisir son cours',`<img class="timg" src="tuto/sic.webp" alt=""><p>Chaque cours a trois boutons : <b>Cours guidé</b> pour apprendre, <b>M'entraîner</b> pour réviser, et <b>🏆 À maîtriser</b> pour affronter les adversaires de chaque chapitre puis le boss.</p>`],
  ['📖 Lire un cours',`<img class="timg" src="tuto/fork.webp" alt=""><p>Avance avec <b>▶</b> ou en touchant l'échiquier. Les explications sont au-dessus. Aux embranchements, les flèches montrent les réponses possibles : <b>vert</b> = la ligne qu'on suit maintenant, <b>orange</b> = celles qu'on verra juste après.</p>`],
  ['☰ Le plan',`<img class="timg" src="tuto/plan.webp" alt=""><p>Le bouton <b>☰ Plan</b> range le cours en chapitres et sous-chapitres, un à chaque embranchement. Tu retrouves vite ta variante : 6...De4+ est juste à côté de 6...Dd8. <b>Voir ▶</b> t'y emmène.</p>`],
  ['⚔️ Battre l\'adversaire',`<img class="timg" src="tuto/duel.webp" alt=""><p>À la fin de chaque chapitre, un <b>adversaire</b> se débloque. Il joue toutes les lignes du chapitre et tu dois trouver chacun de tes coups, avec un seul essai.</p><p>Tu reçois une note de <b>A</b> à <b>D</b>. Seul un <b>A</b> (sans faute) maîtrise le chapitre et le met dans ta collection.</p>`],
- ['👑 Collection et boss',`<img class="timg" src="tuto/coll.webp" alt=""><p><b>Ma collection</b> montre tes chapitres maîtrisés. Quand ils le sont tous, le <b>boss</b> du cours se débloque : des problèmes tirés de tout le cours, et il faut un sans-faute pour valider l'ouverture.</p>`],
+ ['👑 Collection et boss',`<img class="timg" src="tuto/coll.webp" alt=""><p>La page <b>🏆 À maîtriser</b> liste les chapitres, avec le nombre de coups à trouver pour chacun. <b>Ma collection</b> montre tes chapitres maîtrisés. Quand ils le sont tous, le <b>boss</b> du cours se débloque : des problèmes tirés de tout le cours, et il faut un sans-faute pour valider l'ouverture.</p>`],
  ['🎯 L\'entraînement',`<img class="timg" src="tuto/train.webp" alt=""><p>Pour réviser librement : <b>M'entraîner</b> (un cours) ou <b>Entraînement général</b> (tous les cours, depuis l'accueil). Choisis ton camp et ton départ : <b>début de partie</b> ou <b>position au hasard</b> en pleine ligne. Bloqué ? <b>Indice</b> ou <b>Solution</b>.</p>`],
  ['🔍 Besoin de comprendre ?',`<img class="timg" src="tuto/ana.webp" alt=""><p>À tout moment, <b>Analyser cette position</b> ouvre un échiquier libre avec <b>Stockfish</b>, pour essayer d'autres coups et voir pourquoi ils sont bons ou mauvais.</p>`],
  ['🚀 Et ensuite ?',`<p>Pour l'instant, les cours concernent <b>les Blancs avec 1.e4</b>.</p><p>Bientôt, tu pourras choisir d'autres ouvertures, et dans l'entraînement, choisir l'ouverture sur laquelle être testé.</p><p class="mute">Couleurs et pièces se changent dans ⚙ Réglages. Ce guide se rouvre avec « ❓ Revoir le guide » en bas de l'accueil.</p>`]];
@@ -572,7 +585,7 @@ function cours(si){
   </div><div class="crest"><div id="tocp" hidden></div>
    <label class="mute" style="display:flex;gap:8px;align-items:center;margin-top:8px;min-height:44px"><input type="checkbox" id="qz" style="width:22px;height:22px"> Mode quiz : je trouve moi-même les coups blancs</label>
    <div class="moves" id="mv"></div>
-   <div class="bar"><a class="btn pri" href="#train-${si}" style="display:inline-flex;align-items:center;text-decoration:none">M'entraîner sur ce cours</a><button class="btn" id="toan">Analyser cette position</button><button class="btn" id="rz">Recommencer le cours</button></div>
+   <div class="bar"><a class="btn pri" href="#train-${si}" style="display:inline-flex;align-items:center;text-decoration:none">M'entraîner sur ce cours</a><a class="btn pri" href="#maitrise-${si}" style="display:inline-flex;align-items:center;text-decoration:none">🏆 À maîtriser</a><button class="btn" id="toan">Analyser cette position</button><button class="btn" id="rz">Recommencer le cours</button></div>
    <p class="src">D'après l'étude Lichess <a href="${C.src}" target="_blank" rel="noopener">« ${esc(C.sname)} »</a> de Bosburp, reformulée en français. Évaluations : Stockfish 19 (+ = avantage blanc). Flèches : celles de l'auteur ; aux embranchements, la ligne suivie est en vert, les lignes déjà vues en gris, les autres en orange.</p>
   </div></div>`;
   const $=x=>document.getElementById(x);
@@ -601,7 +614,7 @@ function cours(si){
       h=(n.ct?`<div style="font-weight:800;color:var(--main);margin-bottom:4px">📖 ${esc(n.ct)}</div>${n.ci?`<p class="mute" style="margin:0 0 6px">${esc(n.ci)}</p>`:''}`:'')+
       `<span class="mv">${label(id)}${n.nag?` <span style="color:${NAGC[n.nag]}">${n.nag}</span>`:''}</span> <span class="cls" style="color:${c.col}">${c.sym} ${c.name}</span><p>${n.c?esc(n.c).replace(/\n\n/g,'</p><p>'):'<span class="mute">Pas de commentaire de l\'auteur sur ce coup.</span>'}</p>`}
     const ce=s.t==='m'?SI.chaps.findIndex(ch=>ch.e===i):-1;
-    if(ce>=0)h+=`<div class="chend">🏁 Fin du chapitre « ${esc(SI.chaps[ce].t)} ». Un adversaire t'attend !<br><a class="btn pri sm" href="#duel-${si}-${ce}" style="display:inline-flex;align-items:center;text-decoration:none;margin-top:6px">⚔ L'affronter</a> ${gradeTag(bestGet(duelKey(si,ce)))}</div>`;
+    if(ce>=0)h+=`<div class="chend">🏁 Fin du chapitre « ${esc(SI.chaps[ce].t)} ». Un adversaire t'attend : ${chapQ(si,ce)} coup${chapQ(si,ce)>1?'s':''} à trouver.<br><a class="btn pri sm" href="#duel-${si}-${ce}" style="display:inline-flex;align-items:center;text-decoration:none;margin-top:6px">⚔ L'affronter</a> ${gradeTag(bestGet(duelKey(si,ce)))}</div>`;
     $('note').innerHTML=h;$('note').scrollTop=0;$('note').className='note'+(n&&!fork&&/\?/.test(n.nag)?' bad':n&&!fork&&/!/.test(n.nag)?' good':'');
     $('mv').innerHTML=path(id).map(x=>{const f=fenOf(N[x].p),w=f.split(' ')[1]==='w',fm=f.split(' ')[5];return (w||x===path(id)[0]?`<span class="num">${fm}.${w?'':'..'}</span>`:'')+`<span class="${x===id?'cur':''}" style="cursor:default">${fr(N[x].san)}</span>`}).join('');
     $('pg').style.width=(100*i/(steps.length-1))+'%';
@@ -623,7 +636,7 @@ function cours(si){
       const ks=kids[x];
       if(ks.length>1)h+=`<div class="gh">Après ${x?label(x):'le début'}, ${turn(x)==='w'?'tes coups':'les réponses noires'} :</div>`+ks.map(y=>`<details class="br${cur.has(y)?' onp':''}"${cur.has(y)?' open':''}><summary><span class="mvl">${label(y)}${N[y].nag?' '+N[y].nag:''}</span>${seenS.has(y)?'<span class="okc">✓</span>':''}<button class="btn sm go" data-k="${jump(y)}">Voir ▶</button></summary><div class="nest">${items(y)}</div></details>`).join('');
       return h}
-    $('tocp').innerHTML=`<h3 style="margin-top:8px">Plan du cours</h3><p class="mute" style="margin-top:0">Chaque embranchement ouvre des sous-chapitres. Touche un coup pour déplier, « Voir ▶ » pour y aller. 📖 = chapitre, ⚔ = son adversaire, 🔒 = chapitre pas encore lu.</p><h3 style="margin:14px 0 4px">Les ${SI.chaps.length} chapitres et leurs adversaires</h3><p class="mute" style="margin-top:0">${SI.chaps.filter((_,c)=>bestGet(duelKey(si,c))==='A').length} battus avec un A sur ${SI.chaps.length}.</p><div class="chlist">${SI.chaps.map((_,c)=>`<div class="chn">Chapitre ${c+1}</div>`+chapRow(c)).join('')}</div><h3 style="margin:18px 0 4px">Toutes les variantes</h3><div class="tree">${items(0)}</div><div class="bar" style="margin-top:10px"><a class="btn pri" href="#boss-${si}" style="display:inline-flex;align-items:center;text-decoration:none">👑 Boss du cours</a></div>`;
+    $('tocp').innerHTML=`<h3 style="margin-top:8px">Plan du cours</h3><p class="mute" style="margin-top:0">Chaque embranchement ouvre des sous-chapitres. Touche un coup pour déplier, « Voir ▶ » pour y aller. 📖 = chapitre, ⚔ = son adversaire, 🔒 = chapitre pas encore lu.</p><div class="tree">${items(0)}</div><div class="bar" style="margin-top:10px"><a class="btn pri" href="#maitrise-${si}" style="display:inline-flex;align-items:center;text-decoration:none">🏆 À maîtriser : chapitres et boss</a></div>`;
     $('tocp').querySelectorAll('[data-k]').forEach(b=>b.onclick=e=>{e.preventDefault();e.stopPropagation();msg='';go(+b.dataset.k);window.scrollTo({top:0,behavior:'smooth'})});
   }
   $('bn').onclick=()=>{msg='';go(i+1)};$('bp').onclick=()=>{msg='';go(i-1)};
@@ -907,6 +920,7 @@ function route(){
   else if(h.startsWith('train-'))trainer(h.slice(6));
   else if(h.startsWith('duel-')){const [a,b]=h.slice(5).split('-');duel(+a,+b)}
   else if(h.startsWith('boss-'))boss(+h.slice(5));
+  else if(h.startsWith('maitrise-'))maitrise(+h.slice(9));
   else if(h==='analyse')analyse();
   else if(h==='reglages')reglages();
   else if(h==='e4'||h==='n-e4'||h==='e4-c5')home(h);
