@@ -203,7 +203,7 @@ function boardSVG(fen,opt={}){
       const [x2,y2]=c(z),an=Math.atan2(y2-y1,x2-x1),ex=x2-13*Math.cos(an),ey=y2-13*Math.sin(an);
       s+=`<g pointer-events="none" opacity=".7"><line x1="${x1}" y1="${y1}" x2="${ex}" y2="${ey}" stroke="${col}" stroke-width="7" stroke-linecap="round"/><polygon points="${x2},${y2} ${ex-11*Math.sin(an)},${ey+11*Math.cos(an)} ${ex+11*Math.sin(an)},${ey-11*Math.cos(an)}" fill="${col}"/></g>`}}
   if(opt.badge){const f='abcdefgh'.indexOf(opt.badge.sq[0]),r=+opt.badge.sq[1],bx=(flip?7-f:f)*S+S-6,by=(flip?r-1:8-r)*S+6;
-    s+=`<g pointer-events="none"><circle cx="${bx}" cy="${by}" r="10" fill="${opt.badge.col}" stroke="#fff" stroke-width="1.5"/><text x="${bx}" y="${by+4}" text-anchor="middle" font-size="${opt.badge.sym.length>1?9:12}" font-weight="800" fill="#fff">${opt.badge.sym}</text></g>`}
+    s+=`<g pointer-events="none"><circle cx="${bx}" cy="${by}" r="10" fill="${opt.badge.col}" stroke="#fff" stroke-width="1.5"/>${opt.badge.sym==='📖'?`<path d="M${bx-6.5} ${by-4.5}q3.5-1.6 6.5 0v9q-3-1.6-6.5 0zM${bx+6.5} ${by-4.5}q-3.5-1.6-6.5 0v9q3-1.6 6.5 0z" fill="#fff"/>`:`<text x="${bx}" y="${by+4}" text-anchor="middle" font-size="${opt.badge.sym.length>1?9:12}" font-weight="800" fill="#fff">${opt.badge.sym}</text>`}</g>`}
   return s+'</svg>';
 }
 // seuils en % de chances de gain perdues (méthode Lichess) : une perte d'1,4 pion à +4 n'est pas une erreur
@@ -665,7 +665,7 @@ function cours(si){
   </div></div>`;
   const $=x=>document.getElementById(x);
   const shapesOf=id=>id?N[id].ar.map(a=>[a.slice(0,2),a.slice(2,4),a[4]]):[];
-  const clsN=n=>{const c=classOf(evOf(n.p),n.ev,turn(n.p));return !n.nag&&turn(n.p)==='w'&&/\?/.test(c.sym)?{loss:c.loss,name:'Coup du cours',sym:'✓',col:'#77915f'}:c};
+  const clsN=n=>{const c=classOf(evOf(n.p),n.ev,turn(n.p));if(n.nag)return c;return turn(n.p)==='w'||!/\?/.test(c.sym)?{loss:c.loss,name:'Coup théorique',sym:'📖',col:'#9a6a3a'}:c};
   const needPlay=()=>{const s=steps[i+1];return quiz&&s&&s.t==='m'&&turn(N[s.n].p)==='w'&&steps[i].t!=='f'&&!SI.bad.has(s.n)};
   function forkNote(s){
     const ks=kids[s.n],side=turn(s.n)==='w'?'tu as (Blancs)':'Noir a',cur=ks[s.k];
