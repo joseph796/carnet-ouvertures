@@ -233,7 +233,7 @@ function home(sec){
   <h3 class="sec">Avec les Blancs</h3><div class="ops">${secCard('e4')}</div>
   <h3 class="sec">Avec les Noirs</h3><div class="ops">${secCard('n-e4')}</div>
   <h3 class="sec">Ma collection</h3><p class="mute" style="margin-top:0">Un chapitre entre dans ta collection quand tu bats son adversaire sans faute (A). Le boss valide tout le cours.</p>
-  <div class="lines">${CS.map((c,i)=>{const ms=mastery(i),pc=Math.round(100*ms.m/ms.n),st=courseStats(i);return `<a class="ln" href="#cours-${i}" style="text-decoration:none;color:inherit"><span class="tag ${ms.boss==='A'?'k-done':'k-todo'}">${ms.boss==='A'?'👑 Maîtrisé':ms.m+' / '+ms.n}</span><span><b>${esc(c.name)}</b><br><span class="score">${ms.m} chapitre${ms.m>1?'s':''} maîtrisé${ms.m>1?'s':''} sur ${ms.n} · ${st.seen} coups lus sur ${st.tot}${ms.boss?' · Boss : '+ms.boss:''}</span><span class="pbar" style="display:block;margin-top:6px"><i style="width:${pc}%"></i></span></span><span aria-hidden="true">›</span></a>`}).join('')}</div>
+  <div class="lines">${CS.map((c,i)=>{const ms=mastery(i),pc=Math.round(100*ms.mv/ms.tot),st=courseStats(i);return `<a class="ln" href="#cours-${i}" style="text-decoration:none;color:inherit"><span class="tag ${ms.boss==='A'?'k-done':'k-todo'}">${ms.boss==='A'?'👑 Maîtrisé':ms.m+' / '+ms.n}</span><span><b>${esc(c.name)}</b><br><span class="score"><b>${ms.mv} coups appris sur ${ms.tot}</b> (${pc} %) · ${ms.m} chapitre${ms.m>1?'s':''} maîtrisé${ms.m>1?'s':''} sur ${ms.n}${ms.boss?' · Boss : '+ms.boss:''}</span><span class="pbar" style="display:block;margin-top:6px"><i style="width:${pc}%"></i></span></span><span aria-hidden="true">›</span></a>`}).join('')}</div>
   <div class="bar" style="margin-top:14px"><a class="btn pri" href="#train-all" style="display:inline-flex;align-items:center;text-decoration:none;font-size:17px;min-height:52px">🎯 Entraînement général (tous les cours)</a></div>
   <div class="bar" style="margin-top:22px">${A('analyse','Échiquier libre + Stockfish')}${A('reglages','⚙ Réglages')}<button class="btn" id="rtuto">❓ Revoir le guide</button><button class="btn" id="inst" ${window.__bip?'':'hidden'}>⬇ Installer l'appli sur cet appareil</button></div>
   <p class="src">Évaluations : Stockfish 19 (+ = avantage blanc). Cours d'après les études Lichess de Bosburp. Jeux de pièces : voir Réglages.</p>`;
@@ -432,7 +432,7 @@ function bestSet(k,g){const o=bestGet(k);if(!o||GRADES.indexOf(g)<GRADES.indexOf
 function duelKey(si,c){return 'duel-'+CS[si].id+'-'+c}
 function bossKey(si){return 'boss-'+CS[si].id}
 function chapRead(si,c){const S=courseIdx(si);let pos={max:0};try{pos=Object.assign(pos,JSON.parse(localStorage.getItem('cours-pos-'+CS[si].id)||'{}'))}catch(e){}return pos.max>=S.chaps[c].e}
-function mastery(si){const S=courseIdx(si);const m=S.chaps.filter((_,c)=>bestGet(duelKey(si,c))==='A').length;return{m,n:S.chaps.length,boss:bestGet(bossKey(si))}}
+function mastery(si){const S=courseIdx(si);let m=0,mv=0,tot=0;S.chaps.forEach((ch,c)=>{tot+=ch.nodes.size;if(bestGet(duelKey(si,c))==='A'){m++;mv+=ch.nodes.size}});return{m,n:S.chaps.length,mv,tot,boss:bestGet(bossKey(si))}}
 function duel(si,c){
   const C=courseTree(si),S=courseIdx(si),ch=S.chaps[c];if(!ch)return home();
   const N=C._N,kids=C._K;
