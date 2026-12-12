@@ -491,7 +491,7 @@ function courseIdx(si){const C=courseTree(si);if(C._S)return C._S;const N=C._N,k
   const starts=C.toc.map(([t,id])=>[t,id,mstep[id]]).sort((a,b)=>a[2]-b[2]);
   const chaps=starts.map(([t,id,a],c)=>{const b=c+1<starts.length?starts[c+1][2]:steps.length-1;const nodes=new Set();let e=a;for(let k=a;k<b;k++)if(steps[k].t==='m'){nodes.add(steps[k].n);e=k}return{t,id,a,b,e,nodes}});
   const chapOf={};chaps.forEach((ch,c)=>ch.nodes.forEach(n=>chapOf[n]=c));
-  const BADN=['?','??','?!'],bad=new Set();(function mk(id,b){kids[id].forEach(k=>{const n=N[k],pw=(n.p?N[n.p].fen:START).split(' ')[1]==='w';const bb=b||(pw&&BADN.includes(n.nag));if(bb)bad.add(k);mk(k,bb)})})(0,false);
+  const SKIPN={portsmouth:[249]},BADN=['?','??','?!'],bad=new Set();(function mk(id,b){kids[id].forEach(k=>{const n=N[k],pw=(n.p?N[n.p].fen:START).split(' ')[1]==='w';const bb=b||(pw&&BADN.includes(n.nag))||(SKIPN[C.id]||[]).includes(k);if(bb)bad.add(k);mk(k,bb)})})(0,false);
   const isQ=n=>!bad.has(n)&&(N[n].p?N[N[n].p].fen:START).split(' ')[1]==='w';
   const qOf=set=>[...set].filter(isQ).length;
   const MAXQ=22,MINQ=8;
