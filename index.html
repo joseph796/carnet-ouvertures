@@ -241,7 +241,7 @@ function home(sec){
   <h3 class="sec">Avec les Noirs</h3><div class="ops">${secCard('n-e4')}</div>
   <h3 class="sec">Ma collection</h3><p class="mute" style="margin-top:0">Un chapitre entre dans ta collection quand tu bats son adversaire sans faute (A). Le boss valide tout le cours.</p>
   <div class="lines">${CS.map((c,i)=>{const ms=mastery(i),pc=Math.round(100*ms.mv/ms.tot),st=courseStats(i);return `<a class="ln" href="#cours-${i}" style="text-decoration:none;color:inherit"><span class="tag ${ms.boss==='A'?'k-done':'k-todo'}">${ms.boss==='A'?'👑 Maîtrisé':ms.m+' / '+ms.n}</span><span><b>${esc(c.name)}</b><br><span class="score"><b>${ms.mv} coups appris sur ${ms.tot}</b> (${pc} %) · ${st.seen} coups lus · ${ms.m} chapitre${ms.m>1?'s':''} maîtrisé${ms.m>1?'s':''} sur ${ms.n}${ms.boss?' · Boss : '+ms.boss:''}</span><span class="pbar" style="display:block;margin-top:6px"><i style="width:${pc}%"></i></span></span><span aria-hidden="true">›</span></a>`}).join('')}</div>
-  <div class="bar" style="margin-top:14px"><a class="btn pri" href="#train-all" style="display:inline-flex;align-items:center;text-decoration:none;font-size:17px;min-height:52px">🎯 Entraînement général (tous les cours)</a><a class="btn" href="#tresors" style="display:inline-flex;align-items:center;text-decoration:none;min-height:52px">🎁 Mes trésors (${totalMastered()})</a></div>
+  <div class="bar" style="margin-top:14px"><a class="btn pri" href="#train-all" style="display:inline-flex;align-items:center;text-decoration:none;font-size:17px;min-height:52px">🎯 Entraînement général (lignes maîtrisées)</a><a class="btn" href="#tresors" style="display:inline-flex;align-items:center;text-decoration:none;min-height:52px">🎁 Mes trésors (${totalMastered()})</a></div>
   <div class="bar" style="margin-top:22px">${A('analyse','Échiquier libre + Stockfish')}${A('reglages','⚙ Réglages')}<button class="btn" id="rtuto">❓ Revoir le guide</button><button class="btn" id="inst" ${window.__bip?'':'hidden'}>⬇ Installer l'appli sur cet appareil</button></div>
   <p class="src">Évaluations : Stockfish 19 (+ = avantage blanc). Cours d'après les études Lichess de Bosburp. Jeux de pièces : voir Réglages.</p>`;
   document.getElementById('rtuto').onclick=tuto;
@@ -409,6 +409,7 @@ function markSeen(si,ids){const s=seenOf(si);let ch=false;ids.forEach(i=>{if(i&&
 function courseStats(si){const C=courseTree(si),s=seenOf(si),tot=C.tree.length;return{seen:[...s].filter(i=>C._N[i]).length,tot}}
 const OPTL={'Bd3@14':'jouer pour gagner','Be3@14':'la nulle par répétition','d5@5':'ouvrir le centre tout de suite','a3@5':'transposer dans le gambit de l\'aile','c3@8':'libérer la dame et préparer Cc3','Bc4@8':'développer le fou d\'abord','Bxe5@8':'prendre le pion','f4@8':'le style gambit de l\'éléphant','Bd3@12':'reculer simplement le fou','Qa4@12':'la suite active avec la dame'};
 function optLabel(fen,u){try{const m=new Chess(fen).move({from:u.slice(0,2),to:u.slice(2,4),promotion:u[4]||'q'});return OPTL[m.san+'@'+fen.split(' ')[5]]||('la suite '+fr(m.san))}catch(e){return 'une autre suite'}}
+function masteredOf(si){const S=courseIdx(si),o=new Set();S.chaps.forEach((ch,c)=>{const np=ch.parts.length;if(np>1)ch.parts.forEach((pt,j)=>{if(partBest(si,c,j)==='A')pt.nodes.forEach(i=>o.add(i))});else if(chapBest(si,c)==='A')ch.nodes.forEach(i=>o.add(i))});return o}
 function trainer(list){
   const all=list==='all',sis=all?CS.map((_,i)=>i):[+list];
   setHead(all?'Entraînement général':'Entraînement : '+CS[sis[0]].name,true);
@@ -416,7 +417,7 @@ function trainer(list){
   // arbre combiné des coups vus : clé = suite de coups uci
   const K={},INFO={};let total=0;
   const FALT={};
-  sis.forEach(si=>{const C=courseTree(si),s=seenOf(si),BAD=courseIdx(si).bad;s.forEach(id=>{const n=C._N[id];if(!n||BAD.has(id))return;const pf=(n.p?C._N[n.p].fen:START).split(' ').slice(0,4).join(' ');(FALT[pf]=FALT[pf]||new Set()).add(n.uci.slice(0,4))});
+  sis.forEach(si=>{const C=courseTree(si),s=all?masteredOf(si):seenOf(si),BAD=courseIdx(si).bad;s.forEach(id=>{const n=C._N[id];if(!n||BAD.has(id))return;const pf=(n.p?C._N[n.p].fen:START).split(' ').slice(0,4).join(' ');(FALT[pf]=FALT[pf]||new Set()).add(n.uci.slice(0,4))});
     s.forEach(id=>{const n=C._N[id];if(!n||BAD.has(id))return;const path=[];let x=id;while(x){path.unshift(C._N[x].uci);x=C._N[x].p}
       for(let k=0;k<path.length;k++){const key=path.slice(0,k).join(' '),u=path[k];(K[key]=K[key]||new Set()).add(u);const ik=path.slice(0,k+1).join(' ');if(!INFO[ik]){INFO[ik]={ev:null,c:'',nag:''}}}
       const ik=path.join(' ');INFO[ik]={ev:n.ev,c:n.c,nag:n.nag,src:CS[si].name};total++})});
@@ -438,7 +439,7 @@ function trainer(list){
     $('st').textContent=`${stats.ok} ✓ · ${stats.ko} ✗ · ${stats.lines} ligne${stats.lines>1?'s':''}`;
     $('mv').innerHTML=h.map((m,i)=>(i%2===0?`<span class="num">${i/2+1}.</span>`:'')+`<span class="${i===h.length-1?'cur':''}" style="cursor:default">${fr(m.san)}</span>`).join('');
     $('fb').textContent=msg;$('fb').className='fb '+mcls;
-    $('note').innerHTML=!total?`<span class="mv">Rien à réviser pour l'instant</span><p>Lis d'abord un cours : chaque coup que tu y vois s'ajoute automatiquement ici.</p>`:
+    $('note').innerHTML=!total?`<span class="mv">Rien à réviser pour l'instant</span><p>${all?'L\'entraînement général ne reprend que les lignes que tu as maîtrisées (note A contre un adversaire de chapitre, ou d\'une partie). Va dans « 🎯 À maîtriser » pour en gagner.':'Lis d\'abord un cours : chaque coup que tu y vois s\'ajoute automatiquement ici.'}</p>`:
       last?`<span class="mv">${lab(h.length-1,last.san)}${inf.nag?' '+inf.nag:''}</span><p>${inf.c?esc(inf.c).replace(/\n\n/g,'</p><p>'):'<span class="mute">Pas de commentaire sur ce coup.</span>'}</p>`:`<span class="mv">À toi de jouer</span><p>Trouve les coups ${side==='w'?'blancs':'noirs'} de tes cours. ${total} coups connus au total.</p>`;
     if(startTxt&&path.length&&!msg)$('fb').textContent=startTxt;
     if(want&&mine()){const k=kidsHere();$('note').insertAdjacentHTML('afterbegin',`<div class="askbox">🔀 Ici, le cours propose ${k.length} suites. On te demande : <b>« ${optLabel(g.fen(),want)} »</b><br><span>(et non ${k.filter(x=>x!==want).map(x=>'« '+optLabel(g.fen(),x)+' »').join(', ')})</span></div>`)}
