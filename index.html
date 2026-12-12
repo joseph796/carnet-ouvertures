@@ -494,16 +494,24 @@ function courseIdx(si){const C=courseTree(si);if(C._S)return C._S;const N=C._N,k
   const BADN=['?','??','?!'],bad=new Set();(function mk(id,b){kids[id].forEach(k=>{const n=N[k],pw=(n.p?N[n.p].fen:START).split(' ')[1]==='w';const bb=b||(pw&&BADN.includes(n.nag));if(bb)bad.add(k);mk(k,bb)})})(0,false);
   const isQ=n=>!bad.has(n)&&(N[n].p?N[N[n].p].fen:START).split(' ')[1]==='w';
   const qOf=set=>[...set].filter(isQ).length;
-  function splitSet(set,lab){if(qOf(set)<=20)return [{lab,nodes:set}];
+  const MAXQ=22,MINQ=8;
+  const sub=(set,r)=>{const o=new Set();(function w(x){if(!set.has(x))return;o.add(x);kids[x].forEach(w)})(r);return o};
+  const labJoin=a=>a.length<=3?a.join(' / '):a[0]+' … '+a[a.length-1];
+  function splitSet(set,lab){if(qOf(set)<=MAXQ)return [{lab,nodes:set}];
     const roots=[...set].filter(n=>!set.has(N[n].p)).sort((a,b)=>mstep[a]-mstep[b]);
-    const sub=r=>{const o=new Set();(function w(x){if(!set.has(x))return;o.add(x);kids[x].forEach(w)})(r);return o};
-    if(roots.length>1)return roots.flatMap(r=>splitSet(sub(r),nodeLabel(N,r)));
+    if(roots.length>1)return roots.flatMap(r=>splitSet(sub(set,r),nodeLabel(N,r)));
     let x=roots[0];const pre=[];for(;;){pre.push(x);const ks=kids[x].filter(k=>set.has(k));if(ks.length!==1)break;x=ks[0]}
     const ks=kids[x].filter(k=>set.has(k));if(ks.length<2)return [{lab,nodes:set}];
-    return ks.flatMap(k=>{const ns=new Set([...pre,...sub(k)]);return splitSet(ns,(lab?lab+' › ':'')+nodeLabel(N,k))})}
-  chaps.forEach(ch=>{let ps=splitSet(ch.nodes,'');ps.forEach(pt=>{pt.q=qOf(pt.nodes);const z=pt.lab.split(' › ');if(z.length>2)pt.lab=z[0]+' › … › '+z[z.length-1]});
-    const out=[];ps.forEach(pt=>{const prev=out[out.length-1];if(prev&&(pt.q<4||prev.q<4)&&prev.q+pt.q<=24){prev.nodes=new Set([...prev.nodes,...pt.nodes]);prev.lab+=' / '+pt.lab;prev.q=qOf(prev.nodes)}else out.push(pt)});
-    ch.parts=out.length?out:[{lab:'',nodes:ch.nodes,q:qOf(ch.nodes)}]});
+    const pref=l=>(lab?lab+' › ':'')+l;
+    const out=[];let cur=null;const flush=()=>{if(cur){out.push({lab:pref(labJoin(cur.labs)),nodes:cur.nodes});cur=null}};
+    ks.forEach(k=>{const ns=new Set([...pre,...sub(set,k)]),q=qOf(ns),l=nodeLabel(N,k);
+      if(q>MAXQ){flush();out.push(...splitSet(ns,pref(l)));return}
+      if(cur){const m=new Set([...cur.nodes,...ns]);if(qOf(m)<=MAXQ||cur.q<MINQ&&qOf(m)<=MAXQ+6){cur.nodes=m;cur.labs.push(l);cur.q=qOf(m);return}}
+      flush();cur={nodes:ns,labs:[l],q}});
+    flush();
+    if(out.length>1){const last=out[out.length-1],prev=out[out.length-2];if(qOf(last.nodes)<MINQ&&qOf(new Set([...prev.nodes,...last.nodes]))<=MAXQ+6){prev.nodes=new Set([...prev.nodes,...last.nodes]);prev.lab+=' / '+last.lab.split(' › ').pop();out.pop()}}
+    return out}
+  chaps.forEach(ch=>{const ps=splitSet(ch.nodes,'');ps.forEach(pt=>{pt.q=qOf(pt.nodes);const z=pt.lab.split(' › ');let last=z[z.length-1].split(' / ');if(last.length>3)last=[last[0],'…',last[last.length-1]];const L=last.join(' / ');pt.lab=z.length>1?z[0]+(z.length>2?' › … › ':' › ')+L:L});ch.parts=ps.length?ps:[{lab:'',nodes:ch.nodes,q:qOf(ch.nodes)}]});
   const fk=f=>f.split(' ').slice(0,4).join(' '),byFen={};Object.values(N).forEach(n=>{(byFen[fk(n.fen)]=byFen[fk(n.fen)]||[]).push(n.id)});
   const trans=id=>{const f=id?fk(N[id].fen):fk(START);return (byFen[f]||[]).filter(x=>x!==id)};
   const transMoves=id=>{const o=new Set();trans(id).forEach(t=>kids[t].forEach(k=>{if(!bad.has(k))o.add(N[k].uci.slice(0,4))}));return o};
