@@ -241,7 +241,7 @@ function home(sec){
   <h3 class="sec">Avec les Noirs</h3><div class="ops">${secCard('n-e4')}</div>
   <h3 class="sec">Ma collection</h3><p class="mute" style="margin-top:0">Un chapitre entre dans ta collection quand tu bats son adversaire sans faute (A). Le boss valide tout le cours.</p>
   <div class="lines">${CS.map((c,i)=>{const ms=mastery(i),pc=Math.round(100*ms.mv/ms.tot),st=courseStats(i);return `<a class="ln" href="#cours-${i}" style="text-decoration:none;color:inherit"><span class="tag ${ms.boss==='A'?'k-done':'k-todo'}">${ms.boss==='A'?'👑 Maîtrisé':ms.m+' / '+ms.n}</span><span><b>${esc(c.name)}</b><br><span class="score"><b>${ms.mv} coups appris sur ${ms.tot}</b> (${pc} %) · ${st.seen} coups lus · ${ms.m} chapitre${ms.m>1?'s':''} maîtrisé${ms.m>1?'s':''} sur ${ms.n}${ms.boss?' · Boss : '+ms.boss:''}</span><span class="pbar" style="display:block;margin-top:6px"><i style="width:${pc}%"></i></span></span><span aria-hidden="true">›</span></a>`}).join('')}</div>
-  <div class="bar" style="margin-top:14px"><a class="btn pri" href="#train-all" style="display:inline-flex;align-items:center;text-decoration:none;font-size:17px;min-height:52px">🎯 Entraînement général (lignes maîtrisées)</a><a class="btn" href="#tresors" style="display:inline-flex;align-items:center;text-decoration:none;min-height:52px">🎁 Mes trésors (${totalMastered()})</a></div>
+  <div class="bar" style="margin-top:14px"><a class="btn pri" href="#train-all" style="display:inline-flex;align-items:center;text-decoration:none;font-size:17px;min-height:52px">🎯 Entraînement général (tous les cours)</a><a class="btn" href="#tresors" style="display:inline-flex;align-items:center;text-decoration:none;min-height:52px">🎁 Mes trésors (${totalMastered()})</a></div>
   <div class="bar" style="margin-top:22px">${A('analyse','Échiquier libre + Stockfish')}${A('reglages','⚙ Réglages')}<button class="btn" id="rtuto">❓ Revoir le guide</button><button class="btn" id="inst" ${window.__bip?'':'hidden'}>⬇ Installer l'appli sur cet appareil</button></div>
   <p class="src">Évaluations : Stockfish 19 (+ = avantage blanc). Cours d'après les études Lichess de Bosburp. Jeux de pièces : voir Réglages.</p>`;
   document.getElementById('rtuto').onclick=tuto;
@@ -415,14 +415,15 @@ function trainer(list){
   setHead(all?'Entraînement général':'Entraînement : '+CS[sis[0]].name,true);
   if(!window.Chess){app.innerHTML='<p>Chargement…</p>';window.addEventListener('chessready',()=>trainer(list),{once:true});return}
   // arbre combiné des coups vus : clé = suite de coups uci
+  let OPT={side:'w',start:'debut'};try{Object.assign(OPT,JSON.parse(localStorage.getItem('train-opt')||'{}'))}catch(e){}
+  const SRCK=all?'srcA':'srcC';if(!OPT[SRCK])OPT[SRCK]=all?'mast':'all';const SRCM=OPT[SRCK]==='mast';
   const K={},INFO={};let total=0;
   const FALT={};
-  sis.forEach(si=>{const C=courseTree(si),s=all?masteredOf(si):seenOf(si),BAD=courseIdx(si).bad;s.forEach(id=>{const n=C._N[id];if(!n||BAD.has(id))return;const pf=(n.p?C._N[n.p].fen:START).split(' ').slice(0,4).join(' ');(FALT[pf]=FALT[pf]||new Set()).add(n.uci.slice(0,4))});
+  sis.forEach(si=>{const C=courseTree(si),s=SRCM?masteredOf(si):seenOf(si),BAD=courseIdx(si).bad;s.forEach(id=>{const n=C._N[id];if(!n||BAD.has(id))return;const pf=(n.p?C._N[n.p].fen:START).split(' ').slice(0,4).join(' ');(FALT[pf]=FALT[pf]||new Set()).add(n.uci.slice(0,4))});
     s.forEach(id=>{const n=C._N[id];if(!n||BAD.has(id))return;const path=[];let x=id;while(x){path.unshift(C._N[x].uci);x=C._N[x].p}
       for(let k=0;k<path.length;k++){const key=path.slice(0,k).join(' '),u=path[k];(K[key]=K[key]||new Set()).add(u);const ik=path.slice(0,k+1).join(' ');if(!INFO[ik]){INFO[ik]={ev:null,c:'',nag:''}}}
       const ik=path.join(' ');INFO[ik]={ev:n.ev,c:n.c,nag:n.nag,src:CS[si].name};total++})});
   let path=[],g=new Chess(),sel=null,hint=null,msg='',mcls='',wait=false,errs=0,stats={ok:0,ko:0,lines:0},side='w',startTxt='';
-  let OPT={side:'w',start:'debut'};try{Object.assign(OPT,JSON.parse(localStorage.getItem('train-opt')||'{}'))}catch(e){}
   app.innerHTML=`<div class="cgrid"><div class="ctop"><div class="fb" id="fb" aria-live="polite"></div><div class="note" id="note"></div></div>
    <div class="bw cbw"><div class="abw"><div class="vbar" id="vb" aria-hidden="true"><i id="evb"></i></div><div id="bd"></div></div>
     <div class="evalrow"><span id="evt"></span><span id="st" class="mute"></span></div>
@@ -439,7 +440,7 @@ function trainer(list){
     $('st').textContent=`${stats.ok} ✓ · ${stats.ko} ✗ · ${stats.lines} ligne${stats.lines>1?'s':''}`;
     $('mv').innerHTML=h.map((m,i)=>(i%2===0?`<span class="num">${i/2+1}.</span>`:'')+`<span class="${i===h.length-1?'cur':''}" style="cursor:default">${fr(m.san)}</span>`).join('');
     $('fb').textContent=msg;$('fb').className='fb '+mcls;
-    $('note').innerHTML=!total?`<span class="mv">Rien à réviser pour l'instant</span><p>${all?'L\'entraînement général ne reprend que les lignes que tu as maîtrisées (note A contre un adversaire de chapitre, ou d\'une partie). Va dans « 🎯 À maîtriser » pour en gagner.':'Lis d\'abord un cours : chaque coup que tu y vois s\'ajoute automatiquement ici.'}</p>`:
+    $('note').innerHTML=!total?`<span class="mv">Rien à réviser pour l'instant</span><p>${SRCM?'Tu as choisi « Seulement les maîtrisées » : on ne reprend que les lignes maîtrisées (note A contre un adversaire de chapitre, ou d\'une partie). Va dans « 🎯 À maîtriser » pour en gagner.':'Lis d\'abord un cours : chaque coup que tu y vois s\'ajoute automatiquement ici.'}</p>`:
       last?`<span class="mv">${lab(h.length-1,last.san)}${inf.nag?' '+inf.nag:''}</span><p>${inf.c?esc(inf.c).replace(/\n\n/g,'</p><p>'):'<span class="mute">Pas de commentaire sur ce coup.</span>'}</p>`:`<span class="mv">À toi de jouer</span><p>Trouve les coups ${side==='w'?'blancs':'noirs'} de tes cours. ${total} coups connus au total.</p>`;
     if(startTxt&&path.length&&!msg)$('fb').textContent=startTxt;
     if(want&&mine()){const k=kidsHere();$('note').insertAdjacentHTML('afterbegin',`<div class="askbox">🔀 Ici, le cours propose ${k.length} suites. On te demande : <b>« ${optLabel(g.fen(),want)} »</b><br><span>(et non ${k.filter(x=>x!==want).map(x=>'« '+optLabel(g.fen(),x)+' »').join(', ')})</span></div>`)}
@@ -459,8 +460,8 @@ function trainer(list){
       if(cands.length){const k=cands[Math.floor(Math.random()*cands.length)];k.split(' ').forEach(u=>play(u));const h=g.history();startTxt='Départ après '+lab(h.length-1,h[h.length-1])+' : à toi !'}}
     render();step()}
   function opts(){const b=(k,v,t)=>`<button class="btn${OPT[k]===v?' pri':''}" data-ok="${k}" data-ov="${v}">${t}</button>`;
-    $('opts').innerHTML=`<div class="bar" style="margin:4px 0"><span class="mute" style="align-self:center;min-width:72px">Je joue</span>${b('side','w','Blancs')}${b('side','b','Noirs')}${b('side','x','Au hasard')}</div><div class="bar" style="margin:4px 0"><span class="mute" style="align-self:center;min-width:72px">Départ</span>${b('start','debut','Début de partie')}${b('start','pos','Position en cours de ligne')}</div>`;
-    $('opts').querySelectorAll('[data-ok]').forEach(x=>x.onclick=()=>{OPT[x.dataset.ok]=x.dataset.ov;try{localStorage.setItem('train-opt',JSON.stringify(OPT))}catch(e){}opts();newLine()})}
+    $('opts').innerHTML=`<div class="bar" style="margin:4px 0"><span class="mute" style="align-self:center;min-width:72px">Je joue</span>${b('side','w','Blancs')}${b('side','b','Noirs')}${b('side','x','Au hasard')}</div><div class="bar" style="margin:4px 0"><span class="mute" style="align-self:center;min-width:72px">Départ</span>${b('start','debut','Début de partie')}${b('start','pos','Position en cours de ligne')}</div><div class="bar" style="margin:4px 0"><span class="mute" style="align-self:center;min-width:72px">Lignes</span>${b(SRCK,'all','Tout ce que j\'ai lu')}${b(SRCK,'mast','Seulement les maîtrisées')}</div>`;
+    $('opts').querySelectorAll('[data-ok]').forEach(x=>x.onclick=()=>{const was=OPT[x.dataset.ok];OPT[x.dataset.ok]=x.dataset.ov;try{localStorage.setItem('train-opt',JSON.stringify(OPT))}catch(e){}if(x.dataset.ok===SRCK){if(was!==x.dataset.ov)trainer(list);return}opts();newLine()})}
   opts();
   $('nl').onclick=newLine;
   $('toan').onclick=()=>{ANA.start={moves:[...path],flip:side==='b'};location.hash='analyse'};
