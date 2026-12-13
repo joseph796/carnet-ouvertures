@@ -431,6 +431,9 @@ function trainer(list){
    <div class="crest"><div id="opts"></div><div class="bar" style="margin:4px 0"><button class="btn" id="toan">🔍 Analyser cette position</button></div><div class="moves" id="mv"></div><p class="mute">${all?'Toutes les positions vues dans tes cours.':'Les positions déjà vues dans ce cours.'} L'adversaire choisit au hasard une de ses réponses étudiées. Plus tu avances dans les cours, plus l'entraînement s'enrichit.</p></div></div>`;
   const $=x=>document.getElementById(x);
   const key=()=>path.join(' '),kidsHere=()=>[...(K[key()]||[])],mine=()=>g.turn()===side;
+  const LEAVES=Object.keys(INFO).filter(k=>k&&!(K[k]&&K[k].size));let PLAYS={};try{PLAYS=JSON.parse(localStorage.getItem('train-plays')||'{}')}catch(e){}let target='';
+  function pickTarget(){const pre=key(),c=LEAVES.filter(l=>!pre||l.startsWith(pre+' '));if(!c.length){target='';return}let m=Infinity;c.forEach(l=>m=Math.min(m,PLAYS[l]||0));const best=c.filter(l=>(PLAYS[l]||0)===m);target=best[Math.floor(Math.random()*best.length)];PLAYS[target]=(PLAYS[target]||0)+1;try{localStorage.setItem('train-plays',JSON.stringify(PLAYS))}catch(e){}}
+  const tNext=k=>{const t=target?target.split(' '):[];const u=t.length>path.length&&t.slice(0,path.length).join(' ')===key()?t[path.length]:null;return u&&k.includes(u)?u:k[Math.floor(Math.random()*k.length)]};
   const lab=(i,san)=>{const n=Math.floor(i/2)+1;return i%2===0?`${n}.${fr(san)}`:`${n}...${fr(san)}`};
   function render(){
     const h=g.history({verbose:true}),last=h[h.length-1],inf=INFO[key()]||{};
@@ -449,16 +452,16 @@ function trainer(list){
   }
   function play(u){const m=g.move({from:u.slice(0,2),to:u.slice(2,4),promotion:u[4]||'q'});path.push(m.from+m.to+(m.promotion||''));sel=null;hint=null}
   let want=null;
-  function step(){const k=kidsHere();want=null;if(mine()&&k.length>1){want=k[Math.floor(Math.random()*k.length)];if(!msg||mcls==='ok'){msg=(mcls==='ok'?msg+' ':'')+'🔀 Plusieurs suites ici : lis l\'encadré.';}}
+  function step(){const k=kidsHere();want=null;if(mine()&&k.length>1){want=tNext(k);if(!msg||mcls==='ok'){msg=(mcls==='ok'?msg+' ':'')+'🔀 Plusieurs suites ici : lis l\'encadré.';}}
     if(!k.length){if(path.length){stats.lines++;ended=true;msg=errs?`Fin de la ligne, avec ${errs} erreur${errs>1?'s':''}.`:'Fin de la ligne, sans faute !';mcls=errs?'ko':'ok'}render();return}
-    if(!mine()){wait=true;render();const tok=lineTok;setTimeout(()=>{if(tok!==lineTok)return;wait=false;play(k[Math.floor(Math.random()*k.length)]);render();step()},250)}else render()}
+    if(!mine()){wait=true;render();const tok=lineTok;setTimeout(()=>{if(tok!==lineTok)return;wait=false;play(tNext(k));render();step()},250)}else render()}
   let lineTok=0,ended=false;
   function newLine(){lineTok++;ended=false;wait=false;path=[];g=new Chess();errs=0;msg='';mcls='';sel=null;hint=null;startTxt='';
     side=OPT.side==='x'?(Math.random()<.5?'w':'b'):OPT.side;
     $('vb').className='vbar'+(side==='b'?' fl':'');
     if(OPT.start==='pos'){const want=side==='w'?0:1;const cands=Object.keys(K).filter(k=>{const n=k?k.split(' ').length:0;return n>=6&&n%2===want&&K[k].size});
       if(cands.length){const k=cands[Math.floor(Math.random()*cands.length)];k.split(' ').forEach(u=>play(u));const h=g.history();startTxt='Départ après '+lab(h.length-1,h[h.length-1])+' : à toi !'}}
-    render();step()}
+    pickTarget();render();step()}
   function opts(){const b=(k,v,t)=>`<button class="btn${OPT[k]===v?' pri':''}" data-ok="${k}" data-ov="${v}">${t}</button>`;
     $('opts').innerHTML=`<div class="bar" style="margin:4px 0"><span class="mute" style="align-self:center;min-width:72px">Je joue</span>${b('side','w','Blancs')}${b('side','b','Noirs')}${b('side','x','Au hasard')}</div><div class="bar" style="margin:4px 0"><span class="mute" style="align-self:center;min-width:72px">Départ</span>${b('start','debut','Début de partie')}${b('start','pos','Position en cours de ligne')}</div><div class="bar" style="margin:4px 0"><span class="mute" style="align-self:center;min-width:72px">Lignes</span>${b(SRCK,'all','Tout ce que j\'ai lu')}${b(SRCK,'mast','Seulement les maîtrisées')}</div>`;
     $('opts').querySelectorAll('[data-ok]').forEach(x=>x.onclick=()=>{const was=OPT[x.dataset.ok];OPT[x.dataset.ok]=x.dataset.ov;try{localStorage.setItem('train-opt',JSON.stringify(OPT))}catch(e){}if(x.dataset.ok===SRCK){if(was!==x.dataset.ov)trainer(list);return}opts();newLine()})}
