@@ -431,8 +431,9 @@ function trainer(list){
    <div class="crest"><div id="opts"></div><div class="bar" style="margin:4px 0"><button class="btn" id="toan">🔍 Analyser cette position</button></div><div class="moves" id="mv"></div><p class="mute">${all?'Toutes les positions vues dans tes cours.':'Les positions déjà vues dans ce cours.'} L'adversaire choisit au hasard une de ses réponses étudiées. Plus tu avances dans les cours, plus l'entraînement s'enrichit.</p></div></div>`;
   const $=x=>document.getElementById(x);
   const key=()=>path.join(' '),kidsHere=()=>[...(K[key()]||[])],mine=()=>g.turn()===side;
-  const LEAVES=Object.keys(INFO).filter(k=>k&&!(K[k]&&K[k].size));let PLAYS={};try{PLAYS=JSON.parse(localStorage.getItem('train-plays')||'{}')}catch(e){}let target='';
-  function pickTarget(){const pre=key(),c=LEAVES.filter(l=>!pre||l.startsWith(pre+' '));if(!c.length){target='';return}let m=Infinity;c.forEach(l=>m=Math.min(m,PLAYS[l]||0));const best=c.filter(l=>(PLAYS[l]||0)===m);target=best[Math.floor(Math.random()*best.length)];PLAYS[target]=(PLAYS[target]||0)+1;try{localStorage.setItem('train-plays',JSON.stringify(PLAYS))}catch(e){}}
+  const LEAVES=Object.keys(INFO).filter(k=>k&&!(K[k]&&K[k].size));let PLAYS={};try{PLAYS=JSON.parse(localStorage.getItem('train-plays')||'{}')}catch(e){}let target='';let LST={};try{LST=JSON.parse(localStorage.getItem('train-lst')||'{}')}catch(e){}
+  const lstTxt=l=>{const r=LST[l];if(!r||!(r.ok+r.ko))return 'Ligne jamais jouée';const pc=Math.round(100*r.ok/(r.ok+r.ko));return `Cette ligne : ✓ ${r.ok} · ✗ ${r.ko} · maîtrise ${pc} %`};
+  function pickTarget(){const pre=key(),c=LEAVES.filter(l=>!pre||l.startsWith(pre+' '));if(!c.length){target='';return}const unseen=c.filter(l=>!(PLAYS[l]||0));if(unseen.length&&Math.random()<.6){target=unseen[Math.floor(Math.random()*unseen.length)]}else{const w=c.map(l=>{const r=LST[l]||{ok:0,ko:0};return (1+3*r.ko)/(1+r.ok)/(1+(PLAYS[l]||0)*.15)});let tot=w.reduce((a,b)=>a+b,0),x=Math.random()*tot;target=c[c.length-1];for(let q=0;q<c.length;q++){x-=w[q];if(x<=0){target=c[q];break}}}PLAYS[target]=(PLAYS[target]||0)+1;try{localStorage.setItem('train-plays',JSON.stringify(PLAYS))}catch(e){}}
   const tNext=k=>{const t=target?target.split(' '):[];const u=t.length>path.length&&t.slice(0,path.length).join(' ')===key()?t[path.length]:null;return u&&k.includes(u)?u:k[Math.floor(Math.random()*k.length)]};
   const lab=(i,san)=>{const n=Math.floor(i/2)+1;return i%2===0?`${n}.${fr(san)}`:`${n}...${fr(san)}`};
   function render(){
@@ -448,12 +449,12 @@ function trainer(list){
     if(startTxt&&path.length&&!msg)$('fb').textContent=startTxt;
     if(want&&mine()){const k=kidsHere();$('note').insertAdjacentHTML('afterbegin',`<div class="askbox">🔀 Ici, le cours propose ${k.length} suites. On te demande : <b>« ${optLabel(g.fen(),want)} »</b><br><span>(et non ${k.filter(x=>x!==want).map(x=>'« '+optLabel(g.fen(),x)+' »').join(', ')})</span></div>`)}
     $('note').scrollTop=0;$('hn').disabled=$('sol').disabled=!(mine()&&kidsHere().length);
-    if(ended){$('bd').insertAdjacentHTML('beforeend',`<div class="endov"><div class="endbox"><div style="font-size:40px;line-height:1">${errs?'👍':'🏆'}</div><b style="font-size:22px">Ligne terminée !</b><span>${errs?errs+' erreur'+(errs>1?'s':'')+' sur cette ligne':'Sans aucune faute'}</span><button class="btn pri" id="cont" style="font-size:18px;min-height:52px;padding:0 22px">Continuer ▶</button></div></div>`);$('cont').onclick=e=>{e.stopPropagation();newLine()}}
+    if(ended){$('bd').insertAdjacentHTML('beforeend',`<div class="endov"><div class="endbox"><div style="font-size:40px;line-height:1">${errs?'👍':'🏆'}</div><b style="font-size:22px">Ligne terminée !</b><span>${errs?errs+' erreur'+(errs>1?'s':'')+' sur cette ligne':'Sans aucune faute'}</span><span class="mute" style="font-size:14px">${lstTxt(key())}${errs?'<br>Elle reviendra plus souvent.':''}</span><button class="btn pri" id="cont" style="font-size:18px;min-height:52px;padding:0 22px">Continuer ▶</button></div></div>`);$('cont').onclick=e=>{e.stopPropagation();newLine()}}
   }
   function play(u){const m=g.move({from:u.slice(0,2),to:u.slice(2,4),promotion:u[4]||'q'});path.push(m.from+m.to+(m.promotion||''));sel=null;hint=null}
   let want=null;
   function step(){const k=kidsHere();want=null;if(mine()&&k.length>1){want=tNext(k);if(!msg||mcls==='ok'){msg=(mcls==='ok'?msg+' ':'')+'🔀 Plusieurs suites ici : lis l\'encadré.';}}
-    if(!k.length){if(path.length){stats.lines++;ended=true;msg=errs?`Fin de la ligne, avec ${errs} erreur${errs>1?'s':''}.`:'Fin de la ligne, sans faute !';mcls=errs?'ko':'ok'}render();return}
+    if(!k.length){if(path.length){stats.lines++;ended=true;{const l=key(),r=LST[l]||(LST[l]={ok:0,ko:0});errs?r.ko++:r.ok++;try{localStorage.setItem('train-lst',JSON.stringify(LST))}catch(e){}}msg=errs?`Fin de la ligne, avec ${errs} erreur${errs>1?'s':''}.`:'Fin de la ligne, sans faute !';mcls=errs?'ko':'ok'}render();return}
     if(!mine()){wait=true;render();const tok=lineTok;setTimeout(()=>{if(tok!==lineTok)return;wait=false;play(tNext(k));render();step()},250)}else render()}
   let lineTok=0,ended=false;
   function newLine(){lineTok++;ended=false;wait=false;path=[];g=new Chess();errs=0;msg='';mcls='';sel=null;hint=null;startTxt='';
